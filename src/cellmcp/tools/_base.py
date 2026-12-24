@@ -135,6 +135,7 @@ class Ctx:
     code_executable: bool = True
     next_tools: list[str] = field(default_factory=list)
     inputs: dict[str, Any] = field(default_factory=dict)
+    outputs: dict[str, Any] = field(default_factory=dict)
     step_id: int | None = None
 
     def warn(self, msg: str) -> None:
@@ -283,7 +284,8 @@ def tool(
         public_sig = sig.replace(parameters=public_params)
 
         @functools.wraps(fn)
-        def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        def wrapper(*args: Any, _project_result: Callable | None = None,
+                    **kwargs: Any) -> dict[str, Any]:
             started = store.now()
             t0 = time.perf_counter()
             params = _resolved_params(name, public_sig, args, kwargs)
@@ -374,7 +376,7 @@ def tool(
             try:
                 step_id = store.record_step(
                     project_id, tool=name, params=params, inputs=ctx.inputs,
-                    outputs={"dataset_id": ctx.dataset_id,
+                    outputs={**ctx.outputs, "dataset_id": ctx.dataset_id,
                              "artifacts": [a.id for a in ctx.artifacts],
                              "code_executable": ctx.code_executable},
                     code=ctx.code, versions=python_manifest.capture(name), seed=seed,
@@ -415,8 +417,12 @@ def tool(
                     next_suggested_tools=ctx.next_tools,
                     error=err_payload,
                 )
-                return enforce_budget(result.model_dump(), project_id=project_id,
-                                      step_id=step_id)
+                payload = result.model_dump()
+                # First project the data for the client, then enforce the same hard cap.
+                # The adapter is internal and never appears in a public tool signature.
+                if _project_result is not None:
+                    payload = _project_result(payload, project_id)
+                return enforce_budget(payload, project_id=project_id, step_id=step_id)
             except Exception as e:  # noqa: BLE001 - last line of defence
                 logger.error("%s: could not serialise the result: %s\n%s", name, e,
                              traceback.format_exc())

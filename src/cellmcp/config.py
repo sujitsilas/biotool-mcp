@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-Profile = Literal["general", "core", "full"]
+Profile = Literal["compact", "general", "core", "full"]
 
 # These explicit shared tools stay callable with existing client and notebook names.
 GENERAL_TOOLS = frozenset({
@@ -24,9 +24,9 @@ GENERAL_TOOLS = frozenset({
 
 
 def _profile() -> Profile:
-    value = _env_str("CELLMCP_PROFILE", "general")
-    if value not in {"general", "core", "full"}:
-        raise ValueError("Expected profile general, core or full")
+    value = _env_str("CELLMCP_PROFILE", "compact")
+    if value not in {"compact", "general", "core", "full"}:
+        raise ValueError("Expected profile compact, general, core or full")
     return value  # type: ignore[return-value]
 
 
@@ -316,6 +316,10 @@ class Config:
         return root
 
     def namespace_enabled(self, tool_name: str) -> bool:
+        if self.profile == "compact":
+            from .compact import ALIASES
+
+            return tool_name in ALIASES and (tool_name != "bio.cite.search" or not self.offline)
         if self.profile == "full" or tool_name.startswith("bio."):
             return True
         ns = ".".join(tool_name.split(".")[:2])

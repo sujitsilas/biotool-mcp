@@ -2,6 +2,45 @@
 
 These examples show MCP tool names and JSON arguments. Use the server from the [setup guide](../README.md#connect-an-mcp-client). Paths refer to files on the server machine. For executable Python see [demo.py](../examples/demo.py).
 
+## Compact figure workflows
+
+Open a project with `open_project` and `{"name":"pilot"}`. Inspect a local file with `inspect_data` and `{"source":"/data/de.csv"}`. For types and missing counts in a table add `"details":true`. Column hints are suggestions. Check the scale, species, contrast and missing values before using them. `dry_run=true` validates inputs without producing a figure. Previews may appear in project history.
+
+| Task | Compact tool | Example arguments |
+| --- | --- | --- |
+| Volcano with enrichment | `volcano_enrichment` | `{"source":"/data/de.csv","test":"Treated","reference":"Control","library":"/data/sets.gmt","effect":"log2FoldChange","effect_threshold":1}` |
+| Volcano only | `plot` | `{"source":"/data/de.csv","kind":"volcano","x":"lfc","y":"padj","x_label":"Treated vs control (log2 fold change)"}` |
+| Cluster condition means | `kmeans_heatmap` | `{"source":"/data/means.tsv","columns":["Day 0","Day 3","Day 7"],"k":0,"seed":17}` |
+| Split a shared embedding | `split_umap` | `{"source":"/data/atlas.h5ad","split_by":"condition","color":"cell_type","order":["Control","Treated"]}` |
+
+Each row represents one tool call after opening the project. In `general`, `core` and `full` add the prefix `bio.figure.` to these four names. Inspect `ok`, warnings, `summary.paths` and the registered table IDs. Replot with `python /path/to/redraw.py` alongside the CSVs. The script writes a new directory. The [figure demo](../examples/figure_demo.py) shows the complete handoff over MCP.
+
+### Volcano and enrichment
+
+Supply one row per gene with a gene ID, log2 fold change and adjusted P value. The default column names are `gene`, `lfc` and `padj`. Positive effects favor `test`. Use the full tested table, including nonsignificant genes. Rows missing either statistic are excluded. Inspect the counts against your source analysis. The defaults select absolute effects above 0.5 and adjusted P below 0.05. Specify thresholds from your study design. The mouse-oriented `drop_predicted` filter keeps Gm-number and Rik genes only in the background. Set it to false to include them throughout.
+
+Supply a matching local GMT or set `BIOTOOL_GMT_DIR` to the folder containing `GO_Biological_Process_2023.gmt`. Each direction uses one-sided hypergeometric tests and BH adjustment across terms with 10–500 eligible genes and at least three hits. This family depends on the observed overlap. Interpret the adjusted values within that selected family. The display omits generic terms and redundant hits. Compare `enrichment.csv` with `shown.csv`, and check `genes.csv` and `labels.csv` for point selection. Use `must_label` for specific eligible genes.
+
+After `cell.de.pseudobulk` in `core`, take one label’s `summary.per_label[i].table_artifact_id` as the source. The contrast order is test then reference. For `compare_groups`, use `plot` with `x="mean_difference"` and `y="padj"`. A mean difference on an arbitrary scale does not support a log2 fold change interpretation.
+
+### K-means heatmap
+
+Provide one gene per row and 2–32 ordered columns of normalized condition means. Start from independent sample-level measurements, address batches as appropriate, and average within condition before plotting. Raw `cell.de.pseudobulk_matrix` sums need normalization and reshaping. Select columns explicitly to exclude unrelated metadata. Constant genes are dropped. The heatmap shows gene-wise z-scores based on the sample SD. Colors saturate at ±2 and signs indicate the module mean.
+
+Set `k` from 2 to 10 or use 0 for automatic selection. The sweep considers feasible values from 3 to 10, falling back to 2 for small inputs. It uses 20 restarts per candidate and at most 4,000 seeded genes for silhouette scoring. The final fit uses all variable genes and 50 restarts. Inspect `k_scores.csv`, `membership.csv` and `z_scores.csv`. Optional module enrichment requires both a local `library` and a `background` containing all tested genes. Up to three nonredundant terms per module are shown.
+
+### Split UMAP
+
+Provide an existing dense H5AD `obsm/X_umap` with two `obs` fields, an existing project dataset ID, or a coordinate table with `UMAP1`, `UMAP2` and both metadata columns. Specify `x` and `y` for other coordinate names. Choose `color_mode="categorical"` for numeric cluster IDs. Use `order` for panels, `group_order` for categorical colors and `show_context=false` to hide background cells from other panels. The figure supports 12 panels and eight categories. Shared coordinates are essential for comparisons across panels. A split view is descriptive. Use biological replicates to test abundance changes.
+
+### Compact references and exports
+
+Use `export_project(kind="methods")` to draft methods and see candidate PMIDs. Review titles with `cite(source="methods", dry_run=true)`, then supply selected PMID strings and that same source. Alternatively, supply a local NBIB file or the `metadata_id` from an approved `search_pubmed` lookup in online mode. Save the notebook and report with separate `export_project` calls using the matching `kind`. Choose `"bundle"` last to collect existing outputs. Review the ZIP before sharing. Panel notebook cells redraw from local plotted CSVs. Recomputing the statistics requires the original inputs and recorded parameters.
+
+## Expanded profiles
+
+The remaining examples use namespaced calls. Choose `--profile general` for measurements, genomics and references or `--profile core` for single-cell workflows.
+
 ## A quantitative assay
 
 Use [the example CSV](../examples/measurements.csv) or a sample-by-feature matrix with comparable quantitative values. The first row must contain distinct column names. Keep sample and group identifiers separate from measurements. Files are limited to 64 MiB before and after decompression and four million data cells. Empty fields, NA, N/A, NaN and nan are treated as missing.
@@ -58,4 +97,4 @@ Use `bio.context.search` for literal excerpts with line numbers from a chosen no
 
 ## Extending the server
 
-Add typed functions under [the tools package](../src/cellmcp/tools/) with `@tool`, `dry_run`, `seed`, and a documented argument list. New `bio.*` tools appear in all profiles. Update server registration, the category index and the version manifest. Use the supplied context to record inputs, warnings, code and artifacts. Protect external calls explicitly, avoid stdout and return a typed error when a prerequisite is missing. Write synthetic tests and regenerate [the catalog](tools.md) with `python scripts/tool_catalog.py`.
+Add typed functions under [the tools package](../src/cellmcp/tools/) with `@tool`, `dry_run`, `seed`, and a documented argument list. New `bio.*` tools appear in the expanded profiles. Compact tasks require an explicit entry in [compact.py](../src/cellmcp/compact.py) and a context-budget test. Update server registration, the category index and the version manifest. Use the supplied context to record inputs, warnings, code and artifacts. Protect external calls explicitly, avoid stdout and return a typed error when a prerequisite is missing. Write synthetic tests and regenerate [the catalog](tools.md) with `python scripts/tool_catalog.py`.

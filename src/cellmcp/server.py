@@ -50,7 +50,7 @@ Preview destructive changes with dry_run=True and get confirmation before applyi
 
 def build_server(profile: str | None = None) -> Any:
     """Construct the MCP app and register everything."""
-    from . import registry
+    from . import compact, registry
     from .memory import recall, store
 
     # Importing the tool modules is what populates _base.REGISTRY.
@@ -70,6 +70,7 @@ def build_server(profile: str | None = None) -> Any:
         export_tools,
         figure_tools,
         genome_tools,
+        heatmap_tools,
         help_tools,
         integrate_tools,
         io_tools,
@@ -82,26 +83,32 @@ def build_server(profile: str | None = None) -> Any:
         subcluster_tools,
         table_tools,
         traj_tools,
+        umap_tools,
+        volcano_tools,
     )
 
     if profile:
-        if profile not in {"general", "core", "full"}:
+        if profile not in {"compact", "general", "core", "full"}:
             raise ValueError(f"Unknown profile {profile!r}")
         CONFIG.profile = profile  # type: ignore[assignment]
 
     mcp = _Server(
         "biotool-mcp",
         version=__version__,
-        instructions=INSTRUCTIONS + ("" if CONFIG.profile == "general" else CELL_INSTRUCTIONS),
+        instructions=(compact.INSTRUCTIONS if CONFIG.profile == "compact" else
+                      INSTRUCTIONS + ("" if CONFIG.profile == "general" else CELL_INSTRUCTIONS)),
         description="Biological data analysis, figures, references and single-cell workflows.",
     )
 
-    n_registered = 0
-    for name, spec in sorted(_base.REGISTRY.items()):
-        if not CONFIG.namespace_enabled(name):
-            continue
-        mcp.add_tool(spec.fn, name=name, description=(spec.fn.__doc__ or spec.summary))
-        n_registered += 1
+    if CONFIG.profile == "compact":
+        n_registered = compact.register(mcp)
+    else:
+        n_registered = 0
+        for name, spec in sorted(_base.REGISTRY.items()):
+            if not CONFIG.namespace_enabled(name):
+                continue
+            mcp.add_tool(spec.fn, name=name, description=(spec.fn.__doc__ or spec.summary))
+            n_registered += 1
     logger.info("registered %d tools (profile=%s)", n_registered, CONFIG.profile)
 
     # ----------------------------------------------------------------------- #
@@ -121,7 +128,7 @@ def build_server(profile: str | None = None) -> Any:
     def project_provenance(project_id: str) -> str:
         return recall.as_markdown(_active(project_id))
 
-    if CONFIG.profile != "general":
+    if CONFIG.profile in {"core", "full"}:
         @mcp.resource("cell://dataset/{dataset_id}/obs_schema", mime_type="application/json")
         def dataset_obs_schema(dataset_id: str) -> str:
             import json
@@ -202,6 +209,8 @@ def build_server(profile: str | None = None) -> Any:
     # ----------------------------------------------------------------------- #
     # prompts (SOPs)
     # ----------------------------------------------------------------------- #
+    if CONFIG.profile == "compact":
+        return mcp
     prompt_dir = Path(__file__).parent / "prompts"
     for md in sorted(prompt_dir.glob("*.md")):
         if CONFIG.profile == "general" and not md.stem.startswith("sop_bio_"):
@@ -284,8 +293,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=8931)
     ap.add_argument("--project-root", default=None,
                     help="where projects live (default ~/.cellmcp)")
-    ap.add_argument("--profile", choices=["general", "core", "full"], default=None,
-                    help="general (default), core (+ single-cell), full (+ specialist tools)")
+    ap.add_argument("--profile", choices=["compact", "general", "core", "full"], default=None,
+                    help="compact (default), general, core (+ single-cell), full (+ specialist tools)")
     network = ap.add_mutually_exclusive_group()
     network.add_argument("--offline", action="store_true", help="disable network backends (default)")
     network.add_argument("--online", action="store_true", help="permit network backends")
@@ -366,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
                        "connection drops mid-analysis, free memory (e.g. unload the local "
                        "model) or lower --cache-gb.", avail)
 
-    if CONFIG.profile != "general":
+    if CONFIG.profile in {"core", "full"}:
         from importlib.util import find_spec
 
         if find_spec("scanpy") is None:

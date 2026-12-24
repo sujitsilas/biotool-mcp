@@ -70,7 +70,7 @@ def workflow_state(project_id: str) -> dict[str, Any]:
     steps = store.get_steps(project_id, limit=400)
     tools_run = {s["tool"] for s in steps if s.get("ok")
                  and not json.loads(s["params_json"]).get("dry_run")}
-    if CONFIG.profile == "general" or (not datasets and any(t.startswith("bio.") for t in tools_run)):
+    if CONFIG.profile in {"compact", "general"} or (not datasets and any(t.startswith("bio.") for t in tools_run)):
         choices = [
             ("inspect", "bio.data.inspect", "Read local file metadata before analysis."),
             ("table", "bio.table.inspect", "Check column types, missingness and replicate IDs."),
@@ -80,6 +80,7 @@ def workflow_state(project_id: str) -> dict[str, Any]:
             ("report", "cell.export.report", "Review the project report and provenance."),
         ]
         state = {"has_" + key: target in tools_run for key, target, _ in choices}
+        state["has_figure"] = any(t.startswith("bio.figure.") for t in tools_run)
         if state["has_table"]:
             state["has_inspect"] = True
         suggestions = [{"tool": target, "why": why} for key, target, why in choices
@@ -88,8 +89,14 @@ def workflow_state(project_id: str) -> dict[str, Any]:
             suggestions = [suggestions[0],
                            {"tool": "bio.pathway.ora", "why": "For gene lists, use a tested background and local GMT."},
                            {"tool": "bio.cite.export", "why": "For references, use local PubMed records."}]
-        return {**state, "next_suggested_tools": suggestions[:3] or [
-            {"tool": "cell.export.bundle", "why": "Archive registered outputs and provenance."}]}
+        suggestions = suggestions[:3] or [
+            {"tool": "cell.export.bundle", "why": "Archive registered outputs and provenance."}]
+        if CONFIG.profile == "compact":
+            from ..compact import ALIASES
+
+            for item in suggestions:
+                item["tool"] = ALIASES[item["tool"]]
+        return {**state, "next_suggested_tools": suggestions}
 
     anns = store.get_annotations(project_id)
 

@@ -10,6 +10,13 @@
   Pass signed effects and adjusted P values on their original scales. Include
   the direction and units of the contrast. Check exclusions and any display
   cap applied to zero P values.
+- For a complete differential expression table, use `bio.figure.volcano_enrichment`
+  with positive test versus reference log2 effects and a matching local GMT.
+  Confirm the eligible background, filtering and contrast before interpreting.
+- For ordered normalized condition means, use `bio.figure.kmeans_heatmap`.
+  Inspect the cluster assignments and silhouette sweep before choosing modules.
+- For a shared embedding use `bio.figure.split_umap` with an H5AD, project
+  dataset ID or coordinate table. Check the split field and common color scale.
 - For an AnnData handle in core or full, use
   `cell.plot.umap(dataset_id=ds, color=[key])`,
   `cell.plot.matrix(dataset_id=ds, groupby=key, genes=markers, kind="dot")`

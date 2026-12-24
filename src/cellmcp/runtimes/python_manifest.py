@@ -28,7 +28,7 @@ NAMESPACE_PACKAGES: dict[str, tuple[str, ...]] = {
     "bio.context": (),
     "bio.data": ("h5py", "tifffile"),
     "bio.table": ("numpy", "pandas", "scipy", "scikit-learn"),
-    "bio.figure": ("matplotlib", "numpy", "pandas"),
+    "bio.figure": ("matplotlib", "numpy", "pandas", "h5py", "scipy", "scikit-learn"),
     "bio.cite": ("requests",),
     "bio.pathway": ("scipy", "numpy", "pandas"),
     "bio.genome": (),

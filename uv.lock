@@ -304,10 +304,11 @@ wheels = [
 
 [[package]]
 name = "biotool-mcp"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "h5py" },
+    { name = "jsonschema" },
     { name = "matplotlib" },
     { name = "mcp" },
     { name = "nbformat" },
@@ -321,6 +322,7 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "threadpoolctl" },
     { name = "tifffile", version = "2026.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "tifffile", version = "2026.12.12", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
@@ -485,6 +487,7 @@ requires-dist = [
     { name = "harmonypy", marker = "extra == 'singlecell'", specifier = ">=0.0.9" },
     { name = "igraph", marker = "extra == 'singlecell'", specifier = ">=0.11" },
     { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.29" },
+    { name = "jsonschema", specifier = ">=4.18" },
     { name = "jupyter-client", marker = "extra == 'dev'", specifier = ">=8.6" },
     { name = "leidenalg", marker = "extra == 'singlecell'", specifier = ">=0.10" },
     { name = "liana", marker = "extra == 'ccc'", specifier = ">=1.3" },
@@ -513,6 +516,7 @@ requires-dist = [
     { name = "scvi-tools", marker = "extra == 'full'", specifier = ">=1.1" },
     { name = "seaborn", marker = "extra == 'singlecell'", specifier = ">=0.13" },
     { name = "statsmodels", marker = "extra == 'singlecell'", specifier = ">=0.14" },
+    { name = "threadpoolctl", specifier = ">=3.1" },
     { name = "tifffile", specifier = ">=2024.1.30" },
     { name = "umap-learn", marker = "extra == 'singlecell'", specifier = ">=0.5" },
 ]

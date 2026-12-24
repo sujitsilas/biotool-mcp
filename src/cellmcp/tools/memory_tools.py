@@ -51,7 +51,7 @@ def open_project(
     """
     from ..knowledge import _check_organism
 
-    org = organism.strip() or ("unspecified" if CONFIG.profile == "general" else "mouse")
+    org = organism.strip() or ("unspecified" if CONFIG.profile in {"compact", "general"} else "mouse")
     if not org.isprintable() or len(org) > 120:
         raise BadParam("Use at most 120 printable characters for organism.")
     if org.lower() in {"human", "homo sapiens", "hs", "mouse", "mus musculus", "mm"}:
@@ -89,7 +89,7 @@ def open_project(
     from ..runtimes import bridge, python_manifest
 
     pkgs = python_manifest.capture()
-    r = bridge.runtime_status() if CONFIG.profile != "general" else {"available": False}
+    r = bridge.runtime_status() if CONFIG.profile in {"core", "full"} else {"available": False}
     runtime = {
         "python": "ready (in-process)",
         "scanpy": pkgs.get("scanpy"),
@@ -102,7 +102,7 @@ def open_project(
         runtime["r_note"] = ("R tools (scDblFinder, DecontX, miloR, CellChat) will "
                              "return RUNTIME_UNAVAILABLE naming a Python fallback.")
 
-    if CONFIG.profile == "general":
+    if CONFIG.profile in {"compact", "general"}:
         runtime = {"python": "ready", "profile": CONFIG.profile, "offline": CONFIG.offline}
 
     ctx.summary = {
@@ -116,7 +116,7 @@ def open_project(
     ctx.code = (f"# project: {name!r} ({org!r})\n"
                 f"PROJECT_ID = {pid!r}\n"
                 f"PROJECT_ROOT = {str(CONFIG.project_dir(pid))!r}\n")
-    if CONFIG.profile == "general":
+    if CONFIG.profile in {"compact", "general"}:
         ctx.suggest("cell.memory.brief" if resumed else "bio.data.inspect",
                     "bio.table.inspect", "cell.help.workflow")
     elif resumed:

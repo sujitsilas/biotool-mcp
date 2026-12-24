@@ -466,7 +466,8 @@ def methods_paragraph(project_id: str = "", dry_run: bool = False, seed: int = 0
     for step in steps:
         params = json.loads(step["params_json"])
         if not params.get("dry_run"):
-            analyses.append((step["tool"], params, json.loads(step["versions_json"])))
+            analyses.append((step["tool"], params, json.loads(step["versions_json"]),
+                             json.loads(step["outputs_json"] or "{}").get("panel", {})))
     parts = ["Analysis steps were recorded with BioTool MCP. "
              "The description below summarizes successful calls, including alternative analyses. "
              "Select the runs used for the final results before publication."]
@@ -474,7 +475,7 @@ def methods_paragraph(project_id: str = "", dry_run: bool = False, seed: int = 0
         parts.append("Single-cell data were represented as AnnData objects. "
                      f"The project organism was recorded as {proj.get('organism')}.")
     references = set()
-    for name, p, versions in analyses:
+    for name, p, versions, panel in analyses:
         def package(key, versions=versions):
             return f"{key} {versions[key]}" if key in versions else key
 
@@ -508,6 +509,36 @@ def methods_paragraph(project_id: str = "", dry_run: bool = False, seed: int = 0
         elif name == "bio.figure.plot":
             sentence = (f"Figures ({p['kind']}) were drawn with {package('matplotlib')} "
                         "and saved as PDF, SVG and 600 dpi PNG.")
+        elif name == "bio.figure.volcano_enrichment":
+            sentence = (
+                f"Volcano plots showed {p['test']} relative to {p['reference']}. "
+                f"Directional lists required absolute log2 fold change > {p['effect_threshold']:g} "
+                f"and adjusted P < {p['padj_threshold']:g}. The universe contained "
+                f"{panel.get('n_background', 'all eligible')} tested genes with both values. "
+                f"{panel.get('n_excluded', 0)} predicted genes were kept only in the universe. "
+                f"Enrichment used {Path(p['library']).name} and one-sided hypergeometric tests "
+                f"in {package('scipy')}. Benjamini–Hochberg adjustment was applied separately "
+                "per direction across terms with 10–500 eligible genes and at least three hits. "
+                "Redundancy filtering affected displayed terms only.")
+            references.add("32015543")
+        elif name == "bio.figure.kmeans_heatmap":
+            selection = "fixed in advance" if p["k"] else "selected by mean silhouette"
+            sentence = (
+                "Normalized condition means were standardized within gene using the sample SD. "
+                f"K-means clustering in {package('scikit-learn')} used "
+                f"{panel.get('k', p['k'])} clusters ({selection}), 50 final restarts and "
+                f"seed {p['seed']}. The heatmap color scale was limited to ±2.")
+            if p["library"]:
+                sentence += (
+                    f" Module enrichment against the supplied tested genes used "
+                    f"{Path(p['library']).name} and one-sided hypergeometric tests in "
+                    f"{package('scipy')}. Benjamini–Hochberg adjustment was applied per module "
+                    "across terms with 10–500 eligible genes and at least three hits.")
+                references.add("32015543")
+        elif name == "bio.figure.split_umap":
+            sentence = (f"Existing UMAP coordinates were displayed using {package('matplotlib')} "
+                        f"with common axes across {p['split_by']} panels. The {p['color']} "
+                        f"field used a shared {panel.get('color_mode', 'color')} scale.")
         elif name == "bio.genome.flagstat":
             sentence = "Alignment records were summarized with samtools flagstat."
         elif name == "bio.genome.intersect":
@@ -608,8 +639,8 @@ def _bundle_members(db: sqlite3.Connection, project_id: str, include_objects: bo
             continue  # another project has reused this output location
 
         folder = groups[kind]
-        if tool_name == "bio.figure.plot":
-            folder = "figures"  # redraw.py looks for its points.csv sibling
+        if tool_name.startswith("bio.figure."):
+            folder = "figures"  # redraw.py looks for its sibling CSVs
         elif tool_name.startswith("bio.cite."):
             folder = "references"
         elif tool_name == "cell.export.report":
@@ -623,14 +654,14 @@ def _bundle_members(db: sqlite3.Connection, project_id: str, include_objects: bo
             files[side] = arc.with_suffix(".json").as_posix()
             if kind == "figure" and path.suffix == ".pdf":
                 # Library plots register the PDF. Table plots also emit SVG.
-                formats = (".png", ".svg") if tool_name == "bio.figure.plot" else (".png",)
+                formats = (".png", ".svg") if tool_name.startswith("bio.figure.") else (".png",)
                 for ext in formats:
                     partner = path.with_suffix(ext)
                     if partner.is_file() and not partner.is_symlink():
                         files[partner] = arc.with_suffix(ext).as_posix()
                     else:
                         missing.append(key + ext)
-        elif tool_name == "bio.figure.plot" and kind in {"figure", "table"}:
+        elif tool_name.startswith("bio.figure.") and kind in {"figure", "table"}:
             missing.append(key + ".json")
     if include_objects:
         objects = (CONFIG.project_dir(project_id) / "objects").absolute()

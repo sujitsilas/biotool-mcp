@@ -54,7 +54,7 @@ def test_profiles(monkeypatch, project):
     monkeypatch.setattr(CONFIG, "profile", "general")
     monkeypatch.delenv("BIOTOOL_PROFILE", raising=False)
     monkeypatch.delenv("CELLMCP_PROFILE", raising=False)
-    assert Config().profile == "general"
+    assert Config().profile == "compact"
     tools = []
     for profile in ("general", "core", "full"):
         app = build_server(profile)

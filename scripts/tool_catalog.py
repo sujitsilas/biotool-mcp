@@ -6,6 +6,7 @@ import argparse
 import inspect
 from pathlib import Path
 
+from cellmcp import compact
 from cellmcp.config import Config
 from cellmcp.server import build_server
 from cellmcp.tools._base import REGISTRY
@@ -22,9 +23,22 @@ def catalog() -> str:
     categories = sorted({s.category for s in REGISTRY.values()})
     lines = [
         "# Tool catalog", "",
+        "## Compact menu", "",
+        f"The default exposes **{len(compact.TOOLS) + 1}** tasks offline. "
+        "Online mode adds `search_pubmed` with a separate per-call permission check. "
+        "Use [these short names](../src/cellmcp/compact.py) with the default profile. "
+        "The implementation names appear in project history.", "",
+        "| Compact tool | Purpose | Implementation |", "| --- | --- | --- |",
+    ]
+    for name, (target, _, description) in compact.TOOLS.items():
+        suffix = " (online)" if name == "search_pubmed" else ""
+        lines.append(f"| `{name}`{suffix} | {description} | `{target}` |")
+    lines += [
+        f"| `inspect_data` | {compact.inspect_data.__doc__} | `bio.data.inspect`, `bio.table.inspect` |",
+        f"| `export_project` | {compact.export_project.__doc__} | `cell.export.*` |",
+        "", "## Expanded profiles", "",
         f"BioTool MCP provides **{counts[0]}** tools in `general`, **{counts[1]}** in "
-        f"`core` and **{counts[2]}** in `full`. Each profile includes the preceding one.",
-        "",
+        f"`core` and **{counts[2]}** in `full`. These three profiles are cumulative.", "",
         "Follow a name to its implementation and argument documentation. "
         "In a project use `cell.help.explain_tool(tool_name=...)` for the live signature. "
         "The table shows the first profile that exposes each tool. "

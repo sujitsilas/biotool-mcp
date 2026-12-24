@@ -2,24 +2,36 @@
 
 Analyze biological measurements, make figures and collect references in one local project. BioTool MCP is a [Model Context Protocol](https://modelcontextprotocol.io/) server for computational biologists. It runs over standard input and output and starts offline.
 
-Start with an assay table, gene list, alignment or set of intervals. For single-cell RNA-seq, enable the additional Scanpy and PyDESeq2 tools. Every project keeps a SQLite history of parameters, versions, decisions and outputs.
+The default **compact** profile gives a tool-calling model 12 choices. Start with a measurement table, differential expression results or an existing embedding. The same inputs and artifact IDs work in the expanded profiles. Every project keeps a SQLite history of parameters, versions and outputs.
 
-[Tool catalog](docs/tools.md) · [Workflow guide](docs/workflows.md) · [Example client](examples/demo.py) · [Migration](#moving-from-an-older-installation) · [Citing](#citing-the-software-and-methods)
+[Tool catalog](docs/tools.md) · [Workflow guide](docs/workflows.md) · [Figure demo](examples/figure_demo.py) · [Assay demo](examples/demo.py) · [Migration](#moving-from-an-older-installation) · [Citing](#citing-the-software-and-methods)
 
-## Run the example
+## Make three figures offline
 
-Use Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/). The example opens a real MCP session, analyzes [12 synthetic samples](examples/measurements.csv) and prints the paths to a figure, notebook, report and ZIP archive. Package installation requires access to the package registry. The example itself runs offline.
+Use Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/). The first sync downloads dependencies. The [demo client](examples/figure_demo.py) starts the MCP server, generates synthetic inputs and prints output paths. It needs no model, third-party gene sets or network access.
 
 ```sh
 git clone https://github.com/sujitsilas/biotool-mcp.git
 cd biotool-mcp
 uv sync --frozen --python 3.12
-uv run --no-sync python examples/demo.py
+uv run --no-sync python examples/figure_demo.py
 ```
 
-<img src="docs/images/assay-pca.png" width="360" alt="PCA of synthetic measurements. Blue circles show the six controls and orange squares show the six treated samples.">
+**Volcano + directional enrichment** · `volcano_enrichment` takes a complete DE table and local GMT. The two gene lists share a tested background. The CSVs preserve every tested term and the subset shown.
 
-*Example output.* PCA of three centered, scaled measurements. Each point represents one synthetic sample. The first two components explain 60.7% and 32.9% of variance. The example also estimates treated minus control differences and saves confidence intervals and adjusted P values.
+<img src="docs/images/volcano-enrichment.png" width="720" alt="Synthetic volcano for 1500 tested genes and over-representation of four gene sets in each direction.">
+
+**Clustered heatmap** · `kmeans_heatmap` takes normalized gene-by-condition means. Choose k or let the server compare silhouette scores. The example recovers four planted modules and displays enriched terms for each.
+
+<img src="docs/images/kmeans-heatmap.png" width="720" alt="Four synthetic gene modules with different profiles across five time points and their enriched terms.">
+
+**Split UMAP** · `split_umap` uses one existing embedding with shared axes and a common legend or continuous scale. It reads H5AD coordinates and metadata without loading the expression matrix. These example coordinates are simulated.
+
+<img src="docs/images/split-umap.png" width="720" alt="Two panels show synthetic coordinates for 560 control and 628 treated observations with matching symbols.">
+
+Every figure saves a PDF, SVG, 600 dpi PNG, plotted CSVs and a standalone redraw script. Inspect the [input contracts and caveats](docs/workflows.md#compact-figure-workflows) before using real data. These previews illustrate software behavior on synthetic data.
+
+For an independent-sample comparison and PCA, run `uv run --no-sync python examples/demo.py`. It uses the expanded `general` profile and [12 synthetic samples](examples/measurements.csv). See the [PCA output](docs/images/assay-pca.png).
 
 ## Connect an MCP client
 
@@ -30,27 +42,50 @@ Point a trusted desktop client at the installed executable. Replace both example
   "mcpServers": {
     "biotool": {
       "command": "/absolute/path/to/biotool-mcp/.venv/bin/biotool-mcp",
-      "args": ["--offline", "--profile", "general", "--project-root", "/absolute/path/to/projects"]
+      "args": ["--offline", "--profile", "compact", "--project-root", "/absolute/path/to/projects"]
     }
   }
 }
 ```
 
-Try asking the client to do the following.
+For Codex, run this in the clone after syncing. Omit the data directory if you always provide absolute file paths.
 
-> Open an assay project. Inspect measurements.csv, check missing values and summarize activity, concentration and signal by condition. Treat each sample as an independent unit. Compare treated against control, show the individual observations, and save a methods draft. Show me which papers the methods need before adding references.
+```sh
+codex mcp add biotool -- "$PWD/.venv/bin/biotool-mcp" --offline --profile compact --data-dir /absolute/path/to/inputs
+```
 
-Use an absolute input path or pass `--data-dir /path/to/inputs` at startup. Open a project with `cell.memory.open_project`, then use `cell.help.list_tools` to browse categories and `cell.help.explain_tool` to inspect an individual signature. Most calls accept a project ID or use the active project.
+For a local model with tool calling, use the same stdio server in your MCP client. Enable only the profile needed for this session. Start a fresh conversation after changing profiles. A model can use the tools directly even if its client has no support for MCP prompts or resources.
+
+> Open a project called pilot. Inspect the full de.csv table. Positive log2 fold changes mean treated over control. Use pathways.gmt for a combined volcano and enrichment figure. Show the number of genes in each direction and the PDF path.
+
+For small models, give the tool name and contrast explicitly when you need a combined figure.
+
+> Use volcano_enrichment with source=de.csv, test=Treated, reference=Control, library=pathways.gmt. Preview the inputs first, then save the combined figure if the groups and background match.
+
+A plain volcano returns `includes_enrichment=false`. If enrichment was requested, confirm the combined output has `terms_tested` and `terms_shown`. Zero eligible terms is a valid result.
+
+Short names, typed arguments and a maximum of two suggested next calls keep the conversation small. `open_project` remembers the active project for the process. Use absolute paths, `--data-dir`, or returned table IDs. Keep separate projects in separate client processes when working concurrently.
+
+### Check a local model
+
+With an already running OpenAI-compatible chat endpoint on loopback, run the optional [tool-selection check](scripts/check_local_model.py) from the clone.
+
+```sh
+uv run --no-sync python scripts/check_local_model.py --model MODEL_ID --port 1234
+```
+
+It asks eight synthetic questions using the actual compact schemas, scores the selected tool and key arguments, and never executes the model’s choices. It connects only to `127.0.0.1`. Use an endpoint serving a local model. A score measures these examples only. The [offline tests](tests/test_local_model.py) use simulated replies.
 
 ## Choose a profile
 
 | Profile | Tools | Install from the clone | What it adds |
 | --- | ---: | --- | --- |
-| `general` | 28 | `uv sync --frozen` | Tables, figures, genomics, enrichment, literature, memory and exports |
-| `core` | 108 | `uv sync --frozen --extra singlecell` | Single-cell ingestion, QC, integration, clustering, annotation, differential expression and abundance |
-| `full` | 129 | `uv sync --frozen --extra full` | Atlas queries, communication and trajectory tools |
+| `compact` (default) | 12 | `uv sync --frozen` | Short names for tables, PCA, figures, enrichment, references and exports |
+| `general` | 31 | `uv sync --frozen` | Tables, figures, genomics, enrichment, literature, memory and exports |
+| `core` | 111 | `uv sync --frozen --extra singlecell` | Single-cell ingestion, QC, integration, clustering, annotation, differential expression and abundance |
+| `full` | 132 | `uv sync --frozen --extra full` | Atlas queries, communication and trajectory tools |
 
-Select the profile separately from installation, for example `uv run --no-sync biotool-mcp --profile core`. For a smaller specialist environment, install `--extra atlas`, `--extra ccc` or `--extra traj` and select `full`. Available tool names describe the interface. Some calls require a separate backend.
+Compact adds `search_pubmed` only with `--online`. The other three profiles use namespaced calls and include `cell.help.list_tools` and `cell.help.explain_tool`. Select the profile separately from installation, for example `uv run --no-sync biotool-mcp --profile core`. For a smaller specialist environment, install `--extra atlas`, `--extra ccc` or `--extra traj` and select `full`. Available tool names describe the interface. Some calls require a separate backend.
 
 * **Tables and figures** accept UTF-8 CSV or TSV, optionally gzipped, or an existing project table ID. Make scatter, box or volcano figures. Each table figure includes PDF, SVG, 600 dpi PNG, the plotted rows and a standalone Python redraw script.
 * **Sequencing and microscopy** include metadata previews of H5AD, HDF5, TIFF and SVS. Local [samtools](https://www.htslib.org/) and [bedtools](https://bedtools.readthedocs.io/) on PATH enable BAM flag summaries and BED3 overlap counts.
@@ -73,6 +108,8 @@ The default root is `~/.cellmcp` for continuity. Set `BIOTOOL_PROJECT_ROOT` or `
 Use [CITATION.cff](CITATION.cff) and record the commit or version. The methods draft describes completed calls and suggests candidate PubMed IDs for some methods. Verify that each paper supports the stated method. Check article status and linked corrections against current records. The [bundled methods metadata](src/cellmcp/knowledge/methods.nbib) is a dated snapshot. See [reference workflows](docs/workflows.md#references-and-exports) for an example.
 
 ## Moving from an older installation
+
+Clients using the previous default `bio.*` and `cell.*` tools can keep those names by explicitly setting `--profile general`. The [catalog](docs/tools.md#compact-menu) maps compact names to their implementations. Reuse the same project root and name to resume prior work.
 
 The distribution and primary executable are now `biotool-mcp`. The Python import remains `cellmcp`. The `cell-mcp` command defaults to the single-cell `core` profile and requires the single-cell extra. Existing `cell.*` calls, `cell://` resources and `CELLMCP_*` configuration are retained. For original `skin.*` clients, consult the [catalog](docs/tools.md) when updating calls. Several plot operations now share a `kind` argument.
 

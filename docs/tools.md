@@ -1,6 +1,28 @@
 # Tool catalog
 
-BioTool MCP provides **28** tools in `general`, **108** in `core` and **129** in `full`. Each profile includes the preceding one.
+## Compact menu
+
+The default exposes **12** tasks offline. Online mode adds `search_pubmed` with a separate per-call permission check. Use [these short names](../src/cellmcp/compact.py) with the default profile. The implementation names appear in project history.
+
+| Compact tool | Purpose | Implementation |
+| --- | --- | --- |
+| `open_project` | Call first. Create or resume by name. Optional output_dir for figures and tables. | `cell.memory.open_project` |
+| `summarize_table` | Summarize numeric measurement columns, optionally by group. Returns a table ID. | `bio.table.summarize` |
+| `compare_groups` | Welch tests with BH adjustment, A minus B. Independent samples only. Avoid raw counts and paired data. | `bio.table.compare` |
+| `pca` | PCA of complete normalized samples by features. Plot the scores ID with x=PC1 and y=PC2. | `bio.table.pca` |
+| `plot` | Scatter, box or standalone volcano without gene sets. Pass x and y exactly as named in the table. Example for a plain volcano uses kind=volcano, x=logFC, y=FDR. | `bio.figure.plot` |
+| `volcano_enrichment` | Volcano and pathway enrichment together. Example for positive log2 changes in A vs B uses source=de.csv, test=A, reference=B, library=genes.gmt. Supply all tested genes. | `bio.figure.volcano_enrichment` |
+| `kmeans_heatmap` | K-means heatmap of normalized means. columns = ordered list of condition names. k = cluster count (0 for silhouette). Omit library and background unless requesting enrichment. | `bio.figure.kmeans_heatmap` |
+| `split_umap` | Facet an existing H5AD X_umap or coordinate table by split_by. color is an obs or table field. Shared axes and scale. Use categorical for cluster IDs. | `bio.figure.split_umap` |
+| `enrich` | Test a gene list against all tested genes using local GMT. Supply TXT or table paths for query and background. | `bio.pathway.ora` |
+| `cite` | Cite papers. To preview the bundled references call cite(source="methods", dry_run=true). Supply local NBIB or metadata ID with PMIDs for BibTeX. | `bio.cite.export` |
+| `search_pubmed` (online) | Search public terms only with explicit permission and allow_network=true. Pass metadata_id to cite. | `bio.cite.search` |
+| `inspect_data` | Inspect CSV/TSV headers, H5AD/HDF5 or TIFF metadata. Use details for table types and missing counts. | `bio.data.inspect`, `bio.table.inspect` |
+| `export_project` | Write a methods section, notebook, report or ZIP bundle for completed analyses. Bundle last. | `cell.export.*` |
+
+## Expanded profiles
+
+BioTool MCP provides **31** tools in `general`, **111** in `core` and **132** in `full`. These three profiles are cumulative.
 
 Follow a name to its implementation and argument documentation. In a project use `cell.help.explain_tool(tool_name=...)` for the live signature. The table shows the first profile that exposes each tool. Runtime availability also depends on installed packages and permissions.
 
@@ -141,7 +163,7 @@ Notebook, project report, methods draft and reproducibility bundle.
 
 | Tool | First profile | Purpose |
 | --- | --- | --- |
-| [`cell.export.bundle`](../src/cellmcp/tools/export_tools.py#L674) | general | Package registered results, references, project history and checksums. |
+| [`cell.export.bundle`](../src/cellmcp/tools/export_tools.py#L705) | general | Package registered results, references, project history and checksums. |
 | [`cell.export.methods_paragraph`](../src/cellmcp/tools/export_tools.py#L447) | general | Draft a methods section from the provenance log. DRAFT ONLY. |
 | [`cell.export.notebook`](../src/cellmcp/tools/export_tools.py#L146) | general | Assemble every logged step into a runnable .ipynb / .Rmd. |
 | [`cell.export.report`](../src/cellmcp/tools/export_tools.py#L304) | general | Project narrative with figures, tables, citations, decisions and failed steps. |
@@ -152,7 +174,10 @@ Publication figures, plotted values and a reusable plotting script.
 
 | Tool | First profile | Purpose |
 | --- | --- | --- |
+| [`bio.figure.kmeans_heatmap`](../src/cellmcp/tools/heatmap_tools.py#L222) | general | Cluster genes by expression profile and plot a heatmap with optional enrichment. |
 | [`bio.figure.plot`](../src/cellmcp/tools/figure_tools.py#L146) | general | Draw scatter, box or volcano figures from a local table or project artifact. |
+| [`bio.figure.split_umap`](../src/cellmcp/tools/umap_tools.py#L202) | general | Split an existing UMAP by group with shared axes and a common legend or scale. |
+| [`bio.figure.volcano_enrichment`](../src/cellmcp/tools/volcano_tools.py#L194) | general | Plot a volcano and directional enrichment from all tested genes and a local GMT. |
 
 ## genome
 

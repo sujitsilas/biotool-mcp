@@ -4,6 +4,6 @@ title: BioTool MCP
 type: software
 authors:
   - name: Scumpia Lab
-version: 0.2.0
+version: 0.3.0
 repository-code: "https://github.com/sujitsilas/biotool-mcp"
 license: MIT
