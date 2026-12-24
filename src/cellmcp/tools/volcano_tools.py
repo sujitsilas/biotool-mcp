@@ -234,6 +234,16 @@ def volcano_enrichment(
     frame = load_table(ctx.project_id, source)
     if gene not in frame:
         raise BadParam(f"Missing gene column {gene!r}.", suggested_tool="bio.table.inspect")
+    for field, column, default in (("effect", effect, "lfc"), ("padj", padj, "padj")):
+        if column not in frame:
+            hint = (f"Omit {field} to use the existing {default!r} column." if default in frame
+                    else "Inspect the table and use its exact column name.")
+            raise BadParam(
+                f"Unknown {field} column {column!r}.",
+                remedy=(f"{field} is a column name. {hint} "
+                        f"Set a numeric cutoff with {field}_threshold or omit it for the default."),
+                suggested_tool="bio.table.inspect",
+            )
     data = numeric_columns(frame, [effect, padj])
     data.columns = ["lfc", "padj"]
     data.insert(0, "gene", frame[gene].str.strip())

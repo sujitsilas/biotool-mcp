@@ -124,3 +124,20 @@ def test_tied_genes_and_empty_panel_fit_the_export(inputs, monkeypatch):
     inputs.update(reference="Long reference group", test="Long treatment group")
     result = volcano_enrichment(**inputs, n_label=2)
     assert result["ok"], result
+
+
+@pytest.mark.parametrize("field,value", [("padj", "0.05"), ("effect", "1.5")])
+def test_cutoff_in_column_field_has_actionable_retry(inputs, field, value):
+    wrong = volcano_enrichment(**inputs, **{field: value})
+    assert wrong["error"]["code"] == "BAD_PARAM" and not wrong["artifacts"]
+    assert f"{field}_threshold" in wrong["error"]["remedy"]
+    assert f"Omit {field}" in wrong["error"]["remedy"]
+    retry = volcano_enrichment(**inputs, **{f"{field}_threshold": float(value)}, dry_run=True)
+    assert retry["ok"] and retry["summary"]["n_test"] == 8
+
+
+def test_numeric_header_is_still_a_valid_column(inputs):
+    path = Path(inputs["source"])
+    path.write_text("gene\tlfc\t0.05\nAA\t0\t1\nBB\t1\t0.01\n")
+    result = volcano_enrichment(**inputs, padj="0.05", dry_run=True)
+    assert result["ok"] and result["summary"]["n_test"] == 1
