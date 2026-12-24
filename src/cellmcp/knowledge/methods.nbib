@@ -1,0 +1,457 @@
+PMID- 16199517
+LR  - 20261115
+VI  - 102
+IP  - 43
+DP  - 2005 Oct 25
+TI  - Gene set enrichment analysis: a knowledge-based approach for interpreting genome-wide expression profiles.
+PG  - 15545-50
+FAU - Subramanian, Aravind
+AU  - Subramanian A
+FAU - Tamayo, Pablo
+AU  - Tamayo P
+FAU - Mootha, Vamsi K
+AU  - Mootha VK
+FAU - Mukherjee, Sayan
+AU  - Mukherjee S
+FAU - Ebert, Benjamin L
+AU  - Ebert BL
+FAU - Gillette, Michael A
+AU  - Gillette MA
+FAU - Paulovich, Amanda
+AU  - Paulovich A
+FAU - Pomeroy, Scott L
+AU  - Pomeroy SL
+FAU - Golub, Todd R
+AU  - Golub TR
+FAU - Lander, Eric S
+AU  - Lander ES
+FAU - Mesirov, Jill P
+AU  - Mesirov JP
+PT  - Journal Article
+DEP - 20050930
+TA  - Proc Natl Acad Sci U S A
+JT  - Proceedings of the National Academy of Sciences of the United States of America
+PMC - PMC1239896
+AID - 0506580102 [pii]
+AID - 010215545 [pii]
+AID - 10.1073/pnas.0506580102 [doi]
+PST - ppublish
+
+PMID- 25516281
+LR  - 20240506
+VI  - 15
+IP  - 12
+DP  - 2014
+TI  - Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2.
+PG  - 550
+LID - 550
+FAU - Love, Michael I
+AU  - Love MI
+FAU - Huber, Wolfgang
+AU  - Huber W
+FAU - Anders, Simon
+AU  - Anders S
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+PT  - Research Support, Non-U.S. Gov't
+TA  - Genome Biol
+JT  - Genome biology
+PMC - PMC4302049
+AID - s13059-014-0550-8 [pii]
+AID - 550 [pii]
+AID - 10.1186/s13059-014-0550-8 [doi]
+PST - ppublish
+
+PMID- 29409532
+LR  - 20220331
+VI  - 19
+IP  - 1
+DP  - 2018 Feb 6
+TI  - SCANPY: large-scale single-cell gene expression data analysis.
+PG  - 15
+LID - 10.1186/s13059-017-1382-0 [doi]
+LID - 15
+FAU - Wolf, F Alexander
+AU  - Wolf FA
+FAU - Angerer, Philipp
+AU  - Angerer P
+FAU - Theis, Fabian J
+AU  - Theis FJ
+PT  - Journal Article
+PT  - Research Support, Non-U.S. Gov't
+DEP - 20180206
+TA  - Genome Biol
+JT  - Genome biology
+PMC - PMC5802054
+AID - 10.1186/s13059-017-1382-0 [pii]
+AID - 1382 [pii]
+AID - 10.1186/s13059-017-1382-0 [doi]
+PST - epublish
+
+PMID- 29608179
+LR  - 20231013
+VI  - 36
+IP  - 5
+DP  - 2018 Jun
+TI  - Integrating single-cell transcriptomic data across different conditions, technologies, and species.
+PG  - 411-420
+LID - 10.1038/nbt.4096 [doi]
+FAU - Butler, Andrew
+AU  - Butler A
+FAU - Hoffman, Paul
+AU  - Hoffman P
+FAU - Smibert, Peter
+AU  - Smibert P
+FAU - Papalexi, Efthymia
+AU  - Papalexi E
+FAU - Satija, Rahul
+AU  - Satija R
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+PT  - Research Support, U.S. Gov't, Non-P.H.S.
+DEP - 20180402
+TA  - Nat Biotechnol
+JT  - Nature biotechnology
+PMC - PMC6700744
+AID - nbt.4096 [pii]
+AID - 10.1038/nbt.4096 [doi]
+PST - ppublish
+
+PMID- 30890159
+LR  - 20250530
+VI  - 20
+IP  - 1
+DP  - 2019 Mar 19
+TI  - PAGA: graph abstraction reconciles clustering with trajectory inference through a topology preserving map of single cells.
+PG  - 59
+LID - 10.1186/s13059-019-1663-x [doi]
+LID - 59
+FAU - Wolf, F Alexander
+AU  - Wolf FA
+FAU - Hamey, Fiona K
+AU  - Hamey FK
+FAU - Plass, Mireya
+AU  - Plass M
+FAU - Solana, Jordi
+AU  - Solana J
+FAU - Dahlin, Joakim S
+AU  - Dahlin JS
+FAU - Gottgens, Berthold
+AU  - Gottgens B
+FAU - Rajewsky, Nikolaus
+AU  - Rajewsky N
+FAU - Simon, Lukas
+AU  - Simon L
+FAU - Theis, Fabian J
+AU  - Theis FJ
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+PT  - Research Support, Non-U.S. Gov't
+DEP - 20190319
+TA  - Genome Biol
+JT  - Genome biology
+PMC - PMC6425583
+AID - 10.1186/s13059-019-1663-x [pii]
+AID - 1663 [pii]
+AID - 10.1186/s13059-019-1663-x [doi]
+PST - epublish
+
+PMID- 30914743
+LR  - 20210109
+VI  - 9
+IP  - 1
+DP  - 2019 Mar 26
+TI  - From Louvain to Leiden: guaranteeing well-connected communities.
+PG  - 5233
+LID - 10.1038/s41598-019-41695-z [doi]
+LID - 5233
+FAU - Traag, V A
+AU  - Traag VA
+FAU - Waltman, L
+AU  - Waltman L
+FAU - van Eck, N J
+AU  - van Eck NJ
+PT  - Journal Article
+DEP - 20190326
+TA  - Sci Rep
+JT  - Scientific reports
+PMC - PMC6435756
+AID - 10.1038/s41598-019-41695-z [pii]
+AID - 41695 [pii]
+AID - 10.1038/s41598-019-41695-z [doi]
+PST - epublish
+
+PMID- 30954476
+LR  - 20231012
+VI  - 8
+IP  - 4
+DP  - 2019 Apr 24
+TI  - Scrublet: Computational Identification of Cell Doublets in Single-Cell Transcriptomic Data.
+PG  - 281-291.e9
+LID - S2405-4712(18)30474-5 [pii]
+LID - 10.1016/j.cels.2018.11.005 [doi]
+FAU - Wolock, Samuel L
+AU  - Wolock SL
+FAU - Lopez, Romain
+AU  - Lopez R
+FAU - Klein, Allon M
+AU  - Klein AM
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+PT  - Research Support, Non-U.S. Gov't
+DEP - 20190403
+TA  - Cell Syst
+JT  - Cell systems
+PMC - PMC6625319
+AID - S2405-4712(18)30474-5 [pii]
+AID - 10.1016/j.cels.2018.11.005 [doi]
+PST - ppublish
+
+PMID- 31740819
+LR  - 20260301
+VI  - 16
+IP  - 12
+DP  - 2019 Dec
+TI  - Fast, sensitive and accurate integration of single-cell data with Harmony.
+PG  - 1289-1296
+LID - 10.1038/s41592-019-0619-0 [doi]
+FAU - Korsunsky, Ilya
+AU  - Korsunsky I
+FAU - Millard, Nghia
+AU  - Millard N
+FAU - Fan, Jean
+AU  - Fan J
+FAU - Slowikowski, Kamil
+AU  - Slowikowski K
+FAU - Zhang, Fan
+AU  - Zhang F
+FAU - Wei, Kevin
+AU  - Wei K
+FAU - Baglaenko, Yuriy
+AU  - Baglaenko Y
+FAU - Brenner, Michael
+AU  - Brenner M
+FAU - Loh, Po-Ru
+AU  - Loh PR
+FAU - Raychaudhuri, Soumya
+AU  - Raychaudhuri S
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+DEP - 20191118
+TA  - Nat Methods
+JT  - Nature methods
+PMC - PMC6884693
+AID - 10.1038/s41592-019-0619-0 [pii]
+AID - 10.1038/s41592-019-0619-0 [doi]
+PST - ppublish
+
+PMID- 32015543
+LR  - 20260518
+VI  - 17
+IP  - 3
+DP  - 2020 Mar
+TI  - SciPy 1.0: fundamental algorithms for scientific computing in Python.
+PG  - 261-272
+LID - 10.1038/s41592-019-0686-2 [doi]
+FAU - Virtanen, Pauli
+AU  - Virtanen P
+FAU - Gommers, Ralf
+AU  - Gommers R
+FAU - Oliphant, Travis E
+AU  - Oliphant TE
+FAU - Haberland, Matt
+AU  - Haberland M
+FAU - Reddy, Tyler
+AU  - Reddy T
+FAU - Cournapeau, David
+AU  - Cournapeau D
+FAU - Burovski, Evgeni
+AU  - Burovski E
+FAU - Peterson, Pearu
+AU  - Peterson P
+FAU - Weckesser, Warren
+AU  - Weckesser W
+FAU - Bright, Jonathan
+AU  - Bright J
+FAU - van der Walt, Stefan J
+AU  - van der Walt SJ
+FAU - Brett, Matthew
+AU  - Brett M
+FAU - Wilson, Joshua
+AU  - Wilson J
+FAU - Millman, K Jarrod
+AU  - Millman KJ
+FAU - Mayorov, Nikolay
+AU  - Mayorov N
+FAU - Nelson, Andrew R J
+AU  - Nelson ARJ
+FAU - Jones, Eric
+AU  - Jones E
+FAU - Kern, Robert
+AU  - Kern R
+FAU - Larson, Eric
+AU  - Larson E
+FAU - Carey, C J
+AU  - Carey CJ
+FAU - Polat, Ilhan
+AU  - Polat I
+FAU - Feng, Yu
+AU  - Feng Y
+FAU - Moore, Eric W
+AU  - Moore EW
+FAU - VanderPlas, Jake
+AU  - VanderPlas J
+FAU - Laxalde, Denis
+AU  - Laxalde D
+FAU - Perktold, Josef
+AU  - Perktold J
+FAU - Cimrman, Robert
+AU  - Cimrman R
+FAU - Henriksen, Ian
+AU  - Henriksen I
+FAU - Quintero, E A
+AU  - Quintero EA
+FAU - Harris, Charles R
+AU  - Harris CR
+FAU - Archibald, Anne M
+AU  - Archibald AM
+FAU - Ribeiro, Antonio H
+AU  - Ribeiro AH
+FAU - Pedregosa, Fabian
+AU  - Pedregosa F
+FAU - van Mulbregt, Paul
+AU  - van Mulbregt P
+CN  - SciPy 1.0 Contributors
+PT  - Historical Article
+PT  - Journal Article
+PT  - Review
+DEP - 20200203
+TA  - Nat Methods
+JT  - Nature methods
+EIN - Nat Methods. 2020 Mar;17(3):352. doi: 10.1038/s41592-020-0772-5. PMID: 32094914
+PMC - PMC7056644
+AID - 10.1038/s41592-019-0686-2 [pii]
+AID - 686 [pii]
+AID - 10.1038/s41592-019-0686-2 [doi]
+PST - ppublish
+
+PMID- 32939066
+LR  - 20210220
+VI  - 585
+IP  - 7825
+DP  - 2020 Sep
+TI  - Array programming with NumPy.
+PG  - 357-362
+LID - 10.1038/s41586-020-2649-2 [doi]
+FAU - Harris, Charles R
+AU  - Harris CR
+FAU - Millman, K Jarrod
+AU  - Millman KJ
+FAU - van der Walt, Stefan J
+AU  - van der Walt SJ
+FAU - Gommers, Ralf
+AU  - Gommers R
+FAU - Virtanen, Pauli
+AU  - Virtanen P
+FAU - Cournapeau, David
+AU  - Cournapeau D
+FAU - Wieser, Eric
+AU  - Wieser E
+FAU - Taylor, Julian
+AU  - Taylor J
+FAU - Berg, Sebastian
+AU  - Berg S
+FAU - Smith, Nathaniel J
+AU  - Smith NJ
+FAU - Kern, Robert
+AU  - Kern R
+FAU - Picus, Matti
+AU  - Picus M
+FAU - Hoyer, Stephan
+AU  - Hoyer S
+FAU - van Kerkwijk, Marten H
+AU  - van Kerkwijk MH
+FAU - Brett, Matthew
+AU  - Brett M
+FAU - Haldane, Allan
+AU  - Haldane A
+FAU - Del Rio, Jaime Fernandez
+AU  - Del Rio JF
+FAU - Wiebe, Mark
+AU  - Wiebe M
+FAU - Peterson, Pearu
+AU  - Peterson P
+FAU - Gerard-Marchant, Pierre
+AU  - Gerard-Marchant P
+FAU - Sheppard, Kevin
+AU  - Sheppard K
+FAU - Reddy, Tyler
+AU  - Reddy T
+FAU - Weckesser, Warren
+AU  - Weckesser W
+FAU - Abbasi, Hameer
+AU  - Abbasi H
+FAU - Gohlke, Christoph
+AU  - Gohlke C
+FAU - Oliphant, Travis E
+AU  - Oliphant TE
+PT  - Journal Article
+PT  - Research Support, Non-U.S. Gov't
+PT  - Review
+DEP - 20200916
+TA  - Nature
+JT  - Nature
+PMC - PMC7759461
+AID - 10.1038/s41586-020-2649-2 [pii]
+AID - 2649 [pii]
+AID - 10.1038/s41586-020-2649-2 [doi]
+PST - ppublish
+
+PMID- 36426870
+LR  - 20261121
+VI  - 39
+IP  - 1
+DP  - 2023 Jan 1
+TI  - GSEApy: a comprehensive package for performing gene set enrichment analysis in Python.
+LID - 10.1093/bioinformatics/btac757 [doi]
+LID - btac757
+FAU - Fang, Zhuoqing
+AU  - Fang Z
+FAU - Liu, Xinyuan
+AU  - Liu X
+FAU - Peltz, Gary
+AU  - Peltz G
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+TA  - Bioinformatics
+JT  - Bioinformatics (Oxford, England)
+PMC - PMC9805564
+AID - 6847088 [pii]
+AID - btac757 [pii]
+AID - 10.1093/bioinformatics/btac757 [doi]
+PST - ppublish
+
+PMID- 37669147
+LR  - 20230918
+VI  - 39
+IP  - 9
+DP  - 2023 Sep 2
+TI  - PyDESeq2: a python package for bulk RNA-seq differential expression analysis.
+LID - 10.1093/bioinformatics/btad547 [doi]
+LID - btad547
+FAU - Muzellec, Boris
+AU  - Muzellec B
+FAU - Telenczuk, Maria
+AU  - Telenczuk M
+FAU - Cabeli, Vincent
+AU  - Cabeli V
+FAU - Andreux, Mathieu
+AU  - Andreux M
+PT  - Journal Article
+TA  - Bioinformatics
+JT  - Bioinformatics (Oxford, England)
+PMC - PMC10502239
+AID - 7260507 [pii]
+AID - btad547 [pii]
+AID - 10.1093/bioinformatics/btad547 [doi]
+PST - ppublish

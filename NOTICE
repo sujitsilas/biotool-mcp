@@ -1,7 +1,7 @@
-skin-mcp — third-party attributions and data provenance
+biotool-mcp — third-party attributions and data provenance
 =======================================================
 
-py-monocle / principal graph  (src/skinmcp/vendor/py_monocle/)
+py-monocle / principal graph  (src/cellmcp/vendor/py_monocle/)
 --------------------------------------------------------------
 The build spec asked for github.com/bioturing/py-monocle to be vendored at a
 pinned commit. That repository publishes NO LICENSE — GitHub reports
@@ -25,7 +25,7 @@ back to this implementation otherwise; the return field `implementation` records
 which one ran, and results are close but not bit-identical.
 
 
-Mouse–human ortholog table  (src/skinmcp/knowledge/orthologs_mm_hs.tsv)
+Mouse–human ortholog table  (src/cellmcp/knowledge/orthologs_mm_hs.tsv)
 -----------------------------------------------------------------------
 Derived from the Mouse Genome Informatics (MGI) vertebrate homology report:
   https://www.informatics.jax.org/downloads/reports/HOM_MouseHumanSequence.rpt
@@ -35,7 +35,7 @@ http://www.informatics.jax.org/mgihome/other/copyright.shtml
 Regenerate with scripts/build_orthologs.py.
 
 
-Marker sets  (src/skinmcp/knowledge/markers_*.yaml)
+Marker sets  (src/cellmcp/knowledge/markers_*.yaml)
 ----------------------------------------------------
 Curated from published skin single-cell work. Primary sources cited inline in
 the YAML header; the main ones are:
@@ -52,7 +52,7 @@ the YAML header; the main ones are:
   CellTypist Adult_Human_Skin model, not redistributed here)
 
 
-Enrichment library names  (src/skinmcp/knowledge/enrich_libraries.yaml)
+Enrichment library names  (src/cellmcp/knowledge/enrich_libraries.yaml)
 -----------------------------------------------------------------------
 Verified against the live Enrichr catalogue (228 libraries) at
 https://maayanlab.cloud/Enrichr/datasetStatistics on 2026-07-31. No Enrichr
@@ -68,13 +68,26 @@ dataset-specific judgement call, ships OFF by default, and every term it drops
 is recorded in the tool return and in the figure's sidecar JSON.
 
 
-R runtime  (src/skinmcp/runtimes/r/)
+R runtime  (src/cellmcp/runtimes/r/)
 -------------------------------------
-The Dockerfile builds on rocker/r-ver (Rocker Project, GPL-2) and installs
-packages from CRAN and Bioconductor per renv.lock. No R package source is
-redistributed here; the lockfile pins versions and the image is built locally.
+The optional local R runtime uses the supplied renv.lock for package versions.
+No R package source is redistributed here.
 CellChat is installed from github.com/jinworks/CellChat (GPL-3).
 
+
+Methods bibliography  (src/cellmcp/knowledge/methods.nbib)
+------------------------------------------------------------
+Selected bibliographic fields from twelve public PubMed records, retrieved
+from NCBI on 2026-12-23. The PMID in each record identifies the source at
+https://pubmed.ncbi.nlm.nih.gov/{PMID}/. No abstracts or full text are included.
+Check the current article and any linked corrections before citing.
+
+Local workflows
+---------------
+The local metadata previews and enrichment calculations adapt the original
+lab workflows for matrix inspection and tested-background over-representation.
+The GMT libraries are user inputs and are not distributed in this package.
+Optional samtools and bedtools integrations run installed command-line programs.
 
 Software this server calls
 ---------------------------
@@ -92,7 +105,7 @@ et al., Science 2022) · CELLxGENE Census (CZI) · adjustText.
 Each is licensed by its own authors; this project does not redistribute them.
 
 
-skin-mcp itself
+biotool-mcp itself
 ---------------
 MIT License. Copyright (c) 2026.
 

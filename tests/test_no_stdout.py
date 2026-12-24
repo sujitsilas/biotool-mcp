@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "skinmcp"
+SRC = Path(__file__).resolve().parents[1] / "src" / "cellmcp"
 PY_FILES = sorted(p for p in SRC.rglob("*.py"))
 
 
@@ -49,7 +49,7 @@ def test_importing_the_server_writes_nothing_to_stdout():
     with redirect_stdout(buf):
         import importlib
 
-        import skinmcp.server as s
+        import cellmcp.server as s
 
         importlib.reload(s)
         s.build_server()
@@ -57,7 +57,7 @@ def test_importing_the_server_writes_nothing_to_stdout():
 
 
 def test_running_a_tool_writes_nothing_to_stdout(loaded):
-    from skinmcp.tools import cluster_tools, integrate_tools, io_tools, qc_tools
+    from cellmcp.tools import cluster_tools, integrate_tools, io_tools, qc_tools
 
     pid, ds = loaded
     buf = io.StringIO()

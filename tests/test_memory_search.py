@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from skinmcp.config import CONFIG
-from skinmcp.tools import memory_tools
+from cellmcp.config import CONFIG
+from cellmcp.tools import memory_tools
 
 
 @pytest.fixture()

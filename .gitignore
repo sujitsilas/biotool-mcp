@@ -22,7 +22,7 @@ coverage.xml
 htmlcov/
 
 # NOTE: uv.lock IS committed on purpose — the spec requires pinned, reproducible
-# Python versions, and skin.runtime.manifest reports them in the methods section.
+# Python versions, and cell.runtime.manifest reports them in the methods section.
 
 # ─── Editor / OS ──────────────────────────────────────────────────────────────
 .DS_Store
@@ -47,13 +47,13 @@ Thumbs.db
 *.key
 credentials.json
 
-# ─── skin-mcp project outputs ─────────────────────────────────────────────────
-# Projects normally live under --project-root (default ~/.skinmcp), outside the
+# ─── biotool-mcp project outputs ─────────────────────────────────────────────────
+# Projects normally live under --project-root (default ~/.cellmcp), outside the
 # repo. These patterns catch a stray run started with `--project-root .`.
 #
-# All anchored with a leading slash: `src/skinmcp/runtimes/` and
-# `src/skinmcp/prompts/` are SOURCE and must stay committed. An unanchored
-# `runtimes/` would silently delete the R Dockerfile, renv.lock and every vetted
+# All anchored with a leading slash: `src/cellmcp/runtimes/` and
+# `src/cellmcp/prompts/` are SOURCE and must stay committed. An unanchored
+# `runtimes/` would silently delete renv.lock and every vetted
 # script from the repo.
 /projects/
 /objects/
@@ -94,7 +94,7 @@ memory_export.json
 /report.html
 
 # ─── R runtime ────────────────────────────────────────────────────────────────
-# renv.lock and the Dockerfile ARE committed; the restored library is not.
+# renv.lock is committed; the restored library is not.
 renv/library/
 renv/local/
 renv/staging/
@@ -122,7 +122,7 @@ tmp/
 # ─── Third-party source checkouts ─────────────────────────────────────────────
 # mem0 is a declared dependency (`pip install -e .[memory]`, PyPI: mem0ai), not
 # vendored source. A local clone here is only for reading or patching upstream;
-# it must not be committed, and nothing in skinmcp imports from it by path.
+# it must not be committed, and nothing in cellmcp imports from it by path.
 mem0-main/
 
 # Milo writes one figure per parameter hash, so every test run mints a new
@@ -131,3 +131,9 @@ mem0-main/
 # figures, not the files -- so they are output, not fixtures.
 tests/golden/figures/**/milo_beeswarm_da_*
 tests/golden/figures/**/milo_nhood_graph_da_*
+
+# Generated during fixture runs.
+tests/golden/figures/
+tests/golden/tables/
+/references/
+/runtimes/

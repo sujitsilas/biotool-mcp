@@ -1,0 +1,13 @@
+sample,condition,activity,concentration,signal
+S01,control,21,2.3,0.58
+S02,control,17,2.7,0.61
+S03,control,23,2.1,0.54
+S04,control,20,2.4,0.41
+S05,control,25,2.6,0.49
+S06,control,20,3.0,0.67
+S07,treated,34,1.7,0.64
+S08,treated,29,2.0,0.42
+S09,treated,28,1.5,0.63
+S10,treated,33,1.9,0.52
+S11,treated,25,2.2,0.51
+S12,treated,38,1.6,0.61

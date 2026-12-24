@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 import scipy.sparse as sp
 
-from skinmcp import config, registry
-from skinmcp.errors import InsufficientMemory
+from cellmcp import config, registry
+from cellmcp.errors import InsufficientMemory
 
 
 def _adata(n=200, g=100, labels=("A", "B")):
@@ -76,7 +76,7 @@ class TestParentClustersRenamed:
         a.obs["louvain"] = pd.Categorical(["x", "y"] * 100)
         src = registry.mint(project, a, parent_id=None, op="test", params={})
 
-        from skinmcp.tools import subcluster_tools
+        from cellmcp.tools import subcluster_tools
 
         out = subcluster_tools.extract(dataset_id=src, label_key="cell_type",
                                        labels=["A"], project_id=project)
@@ -94,7 +94,7 @@ class TestParentClustersRenamed:
         a.obs["leiden_res0.5"] = pd.Categorical(["0", "1"] * 100)
         src = registry.mint(project, a, parent_id=None, op="test", params={})
 
-        from skinmcp.tools import subcluster_tools
+        from cellmcp.tools import subcluster_tools
 
         out = subcluster_tools.extract(dataset_id=src, label_key="leiden_res0.5",
                                        labels=["0"], project_id=project)
@@ -109,7 +109,7 @@ class TestParentClustersRenamed:
         a.obs["Timepoint"] = pd.Categorical(["d1", "d7"] * 100)
         src = registry.mint(project, a, parent_id=None, op="test", params={})
 
-        from skinmcp.tools import subcluster_tools
+        from cellmcp.tools import subcluster_tools
 
         out = subcluster_tools.extract(dataset_id=src, label_key="cell_type",
                                        labels=["A"], project_id=project)
@@ -126,7 +126,7 @@ class TestNoArrowStringsAfterSubset:
         a = _adata(n=200)
         src = registry.mint(project, a, parent_id=None, op="test", params={})
 
-        from skinmcp.tools import subcluster_tools
+        from cellmcp.tools import subcluster_tools
 
         out = subcluster_tools.extract(dataset_id=src, label_key="cell_type",
                                        labels=["A"], project_id=project)

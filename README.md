@@ -1,341 +1,95 @@
-# skin-mcp
+# BioTool MCP
 
-An MCP server that exposes dermatology / skin single-cell RNA-seq analysis as
-small, composable, strongly-typed tools — with persistent per-project memory and
-provenance good enough that the exported notebook actually reproduces the result.
+Analyze biological measurements, make figures and collect references in one local project. BioTool MCP is a [Model Context Protocol](https://modelcontextprotocol.io/) server for computational biologists. It runs over standard input and output and starts offline.
 
-Built to be driven by a **small local model** (Qwen-class, 30–35B via LM Studio or
-Ollama) as the tool-caller, with a frontier model optionally doing the biological
-reasoning. Organisms supported: **Mus musculus** and **Homo sapiens**.
+Start with an assay table, gene list, alignment or set of intervals. For single-cell RNA-seq, enable the additional Scanpy and PyDESeq2 tools. Every project keeps a SQLite history of parameters, versions, decisions and outputs.
 
----
+[Tool catalog](docs/tools.md) · [Workflow guide](docs/workflows.md) · [Example client](examples/demo.py) · [Migration](#moving-from-an-older-installation) · [Citing](#citing-the-software-and-methods)
 
-## What makes it different
+## Run the example
 
-**The model never sees a matrix.** Tools take and return `ds_xxxxxxxx` handles plus
-small JSON summaries. Every return is hard-capped at 4 KB; anything larger spills to
-a file and comes back as a `skin://` resource URI.
+Use Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/). The example opens a real MCP session, analyzes [12 synthetic samples](examples/measurements.csv) and prints the paths to a figure, notebook, report and ZIP archive. Package installation requires access to the package registry. The example itself runs offline.
 
-**Persistent project memory.** A SQLite database per project records every
-parameter, annotation, decision and step. `skin.memory.brief()` returns the entire
-project state in under 1500 tokens, so a 32k-context model can pick up a project
-three weeks later — and a PI can audit how any label was assigned. Memory is
-*descriptive, never directive*: nothing stored in it changes server behaviour.
-
-**Reproducibility is the product.** Every tool call appends a provenance row with
-resolved parameters, package versions, seed and wall time, plus the executable code
-for that step. `skin.export.notebook` assembles those into a runnable `.ipynb` with
-handles resolved to real paths. The acceptance test executes that notebook in a clean
-namespace and asserts the DE table it produces matches the server's to floating-point
-tolerance — see `tests/test_reproducibility.py`.
-
-**Conservative statistics, honest labels.** Pseudobulk is the default DE method and
-reports n_samples, not n_cells. A cell type with too few replicates is *skipped with
-its counts*, never silently downgraded to a cell-wise test. Anything produced by a
-fallback path (Wilcoxon instead of DESeq2, cross-species label transfer, a
-healthy-tissue reference on injured data) is tagged as such in the return and in the
-figure's caption metadata.
-
----
-
-## Install
-
-Requires Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/).
-
-```bash
-git clone <this repo> && cd derm-mcp
-uv venv --python 3.12
-uv pip install --python .venv/bin/python -e ".[dev]"
-
-# optional heavier backends, each with a documented fallback:
-uv pip install --python .venv/bin/python -e ".[atlas]"   # CellTypist, CELLxGENE Census
-uv pip install --python .venv/bin/python -e ".[ccc]"     # LIANA
-uv pip install --python .venv/bin/python -e ".[traj]"    # CellRank
-uv pip install --python .venv/bin/python -e ".[memory]"  # mem0 semantic recall (opt-in)
+```sh
+git clone https://github.com/sujitsilas/biotool-mcp.git
+cd biotool-mcp
+uv sync --frozen --python 3.12
+uv run --no-sync python examples/demo.py
 ```
 
-Verify:
+<img src="docs/images/assay-pca.png" width="360" alt="PCA of synthetic measurements. Blue circles show the six controls and orange squares show the six treated samples.">
 
-```bash
-.venv/bin/python -m pytest tests/ -q
-.venv/bin/skin-mcp --help
-```
+*Example output.* PCA of three centered, scaled measurements. Each point represents one synthetic sample. The first two components explain 60.7% and 32.9% of variance. The example also estimates treated minus control differences and saves confidence intervals and adjusted P values.
 
-## Run
+## Connect an MCP client
 
-```bash
-# desktop / local clients
-skin-mcp --transport stdio
-
-# lab-shared instance
-skin-mcp --transport http --host 0.0.0.0 --port 8931 --project-root ~/skinmcp-projects
-
-# a 30B local model does better with fewer schemas in context
-skin-mcp --transport stdio --profile core
-
-# air-gapped: no CellTypist download, no Enrichr, no Census
-skin-mcp --transport stdio --offline
-```
-
-| flag | default | what it does |
-|---|---|---|
-| `--project-root` | `~/.skinmcp` | where projects, objects and memory live; figures and tables go beside the data unless `open_project(output_dir=...)` says otherwise |
-| `--profile` | `core` | `full` adds the advanced namespaces (124 tools vs 90) |
-| `--offline` | off | disables every network call; shipped snapshots only |
-| `--allow-raw-exec` | off | enables `skin.runtime.exec_r_raw` (arbitrary R) |
-| `--cache-objects` / `--cache-gb` | 3 / 16 | LRU cache of loaded AnnData |
-| `--data-dir` | none | directory searched when a bare filename is given; repeatable |
-
-### Client configuration
-
-**Claude Desktop** — `claude_desktop_config.json`:
+Point a trusted desktop client at the installed executable. Replace both example paths with absolute paths. Use `.venv/Scripts/biotool-mcp.exe` on Windows.
 
 ```json
 {
   "mcpServers": {
-    "skin-mcp": {
-      "command": "/absolute/path/to/derm-mcp/.venv/bin/skin-mcp",
-      "args": ["--transport", "stdio"]
+    "biotool": {
+      "command": "/absolute/path/to/biotool-mcp/.venv/bin/biotool-mcp",
+      "args": ["--offline", "--profile", "general", "--project-root", "/absolute/path/to/projects"]
     }
   }
 }
 ```
 
-**LM Studio** — `~/.lmstudio/mcp.json`:
+Try asking the client to do the following.
 
-```json
-{
-  "mcpServers": {
-    "skin-mcp": {
-      "command": "/absolute/path/to/derm-mcp/.venv/bin/skin-mcp",
-      "args": ["--transport", "stdio", "--profile", "core"]
-    }
-  }
-}
+> Open an assay project. Inspect measurements.csv, check missing values and summarize activity, concentration and signal by condition. Treat each sample as an independent unit. Compare treated against control, show the individual observations, and save a methods draft. Show me which papers the methods need before adding references.
+
+Use an absolute input path or pass `--data-dir /path/to/inputs` at startup. Open a project with `cell.memory.open_project`, then use `cell.help.list_tools` to browse categories and `cell.help.explain_tool` to inspect an individual signature. Most calls accept a project ID or use the active project.
+
+## Choose a profile
+
+| Profile | Tools | Install from the clone | What it adds |
+| --- | ---: | --- | --- |
+| `general` | 28 | `uv sync --frozen` | Tables, figures, genomics, enrichment, literature, memory and exports |
+| `core` | 108 | `uv sync --frozen --extra singlecell` | Single-cell ingestion, QC, integration, clustering, annotation, differential expression and abundance |
+| `full` | 129 | `uv sync --frozen --extra full` | Atlas queries, communication and trajectory tools |
+
+Select the profile separately from installation, for example `uv run --no-sync biotool-mcp --profile core`. For a smaller specialist environment, install `--extra atlas`, `--extra ccc` or `--extra traj` and select `full`. Available tool names describe the interface. Some calls require a separate backend.
+
+* **Tables and figures** accept UTF-8 CSV or TSV, optionally gzipped, or an existing project table ID. Make scatter, box or volcano figures. Each table figure includes PDF, SVG, 600 dpi PNG, the plotted rows and a standalone Python redraw script.
+* **Sequencing and microscopy** include metadata previews of H5AD, HDF5, TIFF and SVS. Local [samtools](https://www.htslib.org/) and [bedtools](https://bedtools.readthedocs.io/) on PATH enable BAM flag summaries and BED3 overlap counts.
+* **Pathways** use an explicit tested background and local GMT file. Supply a path or set `BIOTOOL_GMT_DIR`. The server ships no third-party GMT collections. Over-representation analysis keeps gene lists on the machine.
+* **Single-cell workflows** operate on AnnData handles. Species-specific resources support human and mouse. Review the built-in skin-derived marker sets before applying them elsewhere. Optional R tools use Rscript and the [renv lockfile](src/cellmcp/runtimes/r/renv.lock).
+* **Literature** includes local PubMed NBIB imports, 12 example methods records, public PubMed search and export to BibTeX, linked text and NBIB. Use approved public queries only.
+
+## Data handling
+
+Use a separate server process for each trusted client. The active project, file system and caches are process-local. The optional HTTP transports are loopback-only and lack user authentication. The project root and data directories organize files. They do not restrict the process to those paths. Use OS isolation when needed.
+
+The default root is `~/.cellmcp` for continuity. Set `BIOTOOL_PROJECT_ROOT` or `--project-root` to change it. Specify `output_dir` when opening a project to choose where figures, tables and references go. Single-cell loaders can otherwise place results beside the source file.
+
+* Offline mode blocks built-in remote backends. For PubMed, start with `--online` and pass `allow_network=true` for each authorized lookup. Review any online atlas queries, model downloads and runtime provisioning first.
+* Tool responses go to your client and may reach its model provider. Inputs, local paths, parameters and notes can appear in project history, including previews. Keep secrets and sensitive subject details out of calls. Review outputs and ZIP contents before sharing.
+* Custom Python plotting and raw Python/R execution are disabled by default. Both run real code with the server user's privileges if enabled. Offline mode cannot sandbox user code. Review notebooks, models and scripts before opening or running them.
+
+## Citing the software and methods
+
+Use [CITATION.cff](CITATION.cff) and record the commit or version. The methods draft describes completed calls and suggests candidate PubMed IDs for some methods. Verify that each paper supports the stated method. Check article status and linked corrections against current records. The [bundled methods metadata](src/cellmcp/knowledge/methods.nbib) is a dated snapshot. See [reference workflows](docs/workflows.md#references-and-exports) for an example.
+
+## Moving from an older installation
+
+The distribution and primary executable are now `biotool-mcp`. The Python import remains `cellmcp`. The `cell-mcp` command defaults to the single-cell `core` profile and requires the single-cell extra. Existing `cell.*` calls, `cell://` resources and `CELLMCP_*` configuration are retained. For original `skin.*` clients, consult the [catalog](docs/tools.md) when updating calls. Several plot operations now share a `kind` argument.
+
+Original H5AD bookkeeping under `uns["skinmcp"]` is recognized on read. Use the existing storage directory explicitly if needed. [Migration helper](scripts/migrate_to_cellmcp.py) defaults to a preview. Back up old projects and review its proposed path and client changes before applying them. Installation never runs it. The [original design document](SKIN_SCRNASEQ_MCP_SPEC.md) is historical.
+
+**Changed analysis defaults.** Network access now requires opt-in. Gene-group exclusions and sample blocking factors are explicit choices. Census calls require a tissue, and CellTypist requires a model. Single-cell ORA uses local GMTs and the eligible DE table as its background. Recheck earlier analysis assumptions when comparing versions.
+
+## Development
+
+```sh
+uv sync --frozen --extra dev
+uv run --no-sync pytest -q
+uv run --no-sync ruff check src tests scripts examples
+uv run --no-sync python scripts/tool_catalog.py --check
+uv build
 ```
 
-**Ollama / any HTTP client** — start with `--transport http` and point the client at
-`http://127.0.0.1:8931/mcp`.
+The suite generates a synthetic single-cell fixture when absent. It exercises MCP, table statistics, figure redraws, citations, archives, project isolation and notebook replay. See [the contributor guide](docs/workflows.md#extending-the-server) for adding tools.
 
-**Claude Code** — `claude mcp add skin-mcp -- /path/to/.venv/bin/skin-mcp --transport stdio`
-
-> `--profile core` is recommended for models under ~70B. Tool schemas are context you
-> spend before the model has seen your data.
-
-In a GUI client, each argument field is one argv token: use separate fields for
-`--profile` and `core`. Leaving arguments empty is valid — stdio and `~/.skinmcp`
-are the defaults.
-
----
-
-## Runtimes
-
-Python is managed by **uv**, R by **renv** — both created inside the project
-directory, versioned from the committed lockfiles.
-
-```
-skin.runtime.create(kind="python")   # uv venv   at {project}/runtimes/venv
-skin.runtime.create(kind="r")        # renv lib  at {project}/runtimes/renv
-skin.runtime.status()                # what exists, and where
-skin.runtime.manifest()              # the methods-section version table
-```
-
-R-backed tools run with the project's renv library on `R_LIBS_USER`, so a script
-sees the versions that project pinned. `--data-dir` (repeatable) lets you pass a
-bare filename; loading a file also registers its directory.
-
----
-
-## A first session
-
-```
-skin.memory.open_project(name="burn_sham_2026", organism="mouse",
-                         design_notes="Burn vs Sham, D7/D14, n=3 mice per arm")
-
-skin.io.build_multisample(inputs=[
-  {"path": "/data/B_D7_1/filtered_feature_bc_matrix.h5", "sample": "B_D7_1",
-   "condition": "Burn", "timepoint": "D7"},
-  ...
-])
-
-skin.qc.sample_stats(dataset_id=...)            # discovery, not filtering
-skin.qc.recommend_thresholds(dataset_id=...)    # MAD-based, with a rationale string
-skin.qc.preview_filters(dataset_id=..., thresholds={...})   # what would be lost, by lineage
-skin.qc.apply_filters(dataset_id=..., thresholds={...})
-
-skin.doublet.call(dataset_id=...)               # per sample; does NOT filter
-skin.integrate.preprocess(...) → harmony(...) → cluster.neighbors/umap/leiden(...)
-skin.cluster.marker_genes(groupby="leiden_res0.8")
-skin.annotate.marker_report(...)                # proposes; never writes obs
-skin.annotate.apply_labels(...)                 # you decide
-skin.memory.record_annotation(...)              # why — this is the part that lasts
-
-skin.annotate.contamination_audit(label_key="cell_types")
-skin.de.pseudobulk(label_key="cell_types", condition_key="Type",
-                   contrast=["Burn","Sham"], covariates=["Timepoint"])
-skin.plot.de_panel(de_run_id=...)               # volcano grid + GO tile per label
-
-skin.export.notebook(fmt="both")
-skin.export.report(fmt="md")
-```
-
-Lost? `skin.help.workflow()` reads the project state and tells you what to do next.
-`skin.help.list_tools(category="qc")` browses the catalogue without loading it all.
-
-Ten SOP prompts (`sop_new_project`, `sop_qc_and_filter`, `sop_decontamination_loop`,
-…) are registered as MCP prompts — short numbered procedures naming the exact tools.
-
----
-
-## Tool namespaces
-
-| namespace | what it covers |
-|---|---|
-| `skin.memory.*` | open/resume, **brief**, annotations, parameters, decisions, notes, FTS search, export |
-| `skin.io.*` | 10x / h5ad / mtx / Seurat ingest, describe, lineage, save, cache |
-| `skin.qc.*` | per-sample stats, MAD thresholds, preview, filter, ambient RNA, cell cycle |
-| `skin.meta.*` | sample tables, regex parsing, categorical order, composites, palettes |
-| `skin.doublet.*` | per-sample calling, cluster enrichment, filtering |
-| `skin.integrate.*` | preprocess, Harmony (+ scVI/Scanorama/BBKNN), integration assessment |
-| `skin.cluster.*` | neighbours, UMAP, Leiden, resolution sweep, markers, cluster QC |
-| `skin.annotate.*` | lineage scoring, marker report, apply labels, **contamination audit**, refine loop |
-| `skin.sub.*` | extract, subcluster pipeline, drop clusters, recluster, map back |
-| `skin.de.*` | **pseudobulk**, Wilcoxon, interaction, matrix export, method comparison, DESeq2-R |
-| `skin.enrich.*` | library guidance, ORA, GSEA, TF activity, signature/Hallmark/panel scoring |
-| `skin.abundance.*` | Milo (Python + R), scCODA, proportions with stats |
-| `skin.traj.*` | principal graph, PAGA, DPT, CellRank, pseudotime genes |
-| `skin.ccc.*` | LIANA, differential LR, CellChat, chord/dotplot |
-| `skin.plot.*` | UMAPs, dotplots, volcano grids, enrichment tiles, state space, legends |
-| `skin.atlas.*` | CellTypist, Census, label transfer, **train your own model**, orthologs |
-| `skin.runtime.*` | status, build R container, version manifest, vetted R scripts |
-| `skin.export.*` | notebook, report, methods draft, bundle |
-| `skin.help.*` | list tools, workflow, explain a tool |
-
-Every tool takes `dry_run` and `seed`. Every return carries `next_suggested_tools`.
-Destructive tools (`apply_filters` over 30 % loss, `drop_clusters`, `regress_markers`)
-require `dry_run` first and then `confirm=True`.
-
----
-
-## Things this server will tell you that you may not want to hear
-
-These are deliberate, and each one is surfaced in a tool's return rather than buried.
-
-**Gene exclusion is not decontamination.** Dropping collagen/keratin genes before DE
-stops them topping the list, but the counts remain and still inflate library sizes,
-size factors and the neighbour graph. `skin.qc.estimate_ambient` (SoupX/DecontX) is
-the real fix, and every gene-exclusion return says so.
-
-**Cell-wise Wilcoxon p-values are pseudo-replicated.** With n=3–4 mice per arm the
-false-positive rate is high, and the counts printed on a volcano from a cell-wise run
-are several-fold higher than pseudobulk. `skin.de.compare_methods` quantifies the
-shift — reviewers ask about exactly this.
-
-**Sample-within-condition nesting is fine; batch-is-condition is not.** The
-confounding guard checks whether each biological level contains ≥2 batches, not just
-Cramér's V. A naive V>0.9 rule would refuse every normal experiment.
-
-**Neutrophils are a trap.** In wound and burn skin they legitimately carry 200–600
-genes. A cohort-wide `min_genes` of 500 deletes them and you will not notice;
-`recommend_thresholds` fires a `neutrophil_risk` warning with the count of cells you
-would lose.
-
-**Flex is probe-based.** The probe set covers few or no mitochondrial genes, so
-`pct_counts_mt` is not a viability metric. `max_pct_mt: null` means *skip the filter*,
-not "use 0".
-
-**There is no mouse skin CellTypist model.** For mouse the default is marker-based.
-Cross-species transfer works but is tagged low-confidence, and
-`skin.atlas.train_model` — building a model from your own annotated data — is the
-path that actually compounds in value.
-
-**`Adult_Human_Skin` is healthy skin.** It has no burn, wound, LAM or MDM states, and
-applied to wound data it will confidently map everything onto homeostatic labels. Any
-query whose metadata indicates injury gets a `domain_shift_warning`.
-
-**Trajectories fit in UMAP space have UMAP's geometry, not the data's.**
-`skin.traj.monocle` reports Spearman ρ between pseudotime and the real experimental
-timepoint; ρ ≈ 0 across a designed timecourse is a red flag, and the tool says so.
-
-**The 28-term GO exclusion list is opt-in.** Some of those terms are defensible in
-skin; `Epithelial To Mesenchymal Transition` is plausibly real in wound fibroblasts.
-It ships as the named preset `skin_irrelevant_v1`, off by default, and every dropped
-term is recorded in the result and the figure's sidecar JSON.
-
----
-
-## The R runtime
-
-Some things have no adequate Python equivalent: `scDblFinder`, `SoupX`/`DecontX`,
-`miloR` with spatial FDR, `CellChat`, `DESeq2` as a cross-check, `Seurat` v5 import.
-
-```bash
-skin.runtime.create(kind="r", backend="docker")   # builds from a pinned base digest
-skin.runtime.status()                             # what is available right now
-skin.runtime.manifest()                           # the methods-section version table
-```
-
-Only **named, vetted scripts** under `src/skinmcp/runtimes/r/scripts/` can run; the
-model supplies a script id and typed parameters, never R source. Arbitrary R lives
-behind `skin.runtime.exec_r_raw` and is disabled unless the server was started with
-`--allow-raw-exec`.
-
-Without a working R backend, R-backed tools return a typed `RUNTIME_UNAVAILABLE`
-naming their Python fallback (`milo_r` → `milo_py`, `deseq2_r` → `pseudobulk`,
-`cellchat_r` → `liana`) rather than a stack trace.
-
----
-
-## Layout
-
-```
-src/skinmcp/
-├── server.py        MCP app, tools, resources, prompts, transports
-├── config.py        project root, cache, offline flag, profile
-├── registry.py      handle registry, lineage graph, LRU cache
-├── returns.py       ToolResult envelope, JSON coercion, 4 KB budget
-├── errors.py        closed error taxonomy with remedies
-├── memory/          SQLite store, schema, brief()/recall
-├── style/           rcParams contract, palettes, panels (volcano, tile, dotplot)
-├── knowledge/       markers (mouse + generated human), contamination patterns,
-│                    platform presets, gene sets, enrichment libraries, MGI orthologs
-├── tools/           one module per namespace
-├── runtimes/        Python manifest, R Dockerfile + renv.lock + vetted scripts, bridge
-├── prompts/         10 SOP markdown files
-└── vendor/py_monocle/  principal-graph implementation (see NOTICE)
-tests/               schemas, returns, no-stdout, pipeline, reproducibility, golden data
-scripts/             build_markers_human.py (regenerates the human marker YAML)
-```
-
-The human marker sets are **generated**, not hand-written: `scripts/build_markers_human.py`
-maps the mouse sets through the shipped MGI ortholog table plus a curated override
-list. Naive `.upper()` is wrong often enough to matter — `Trp63`→`TP63`,
-`Lyz2`→`LYZ`, `H2-Aa`→`HLA-DRA` — and `Ly6c1/2`, `Retnlg`, `Chil3` and `Ly6a` have no
-human ortholog at all. Edit the mouse YAML or the override table, then re-run.
-
-## Tests
-
-```bash
-.venv/bin/python -m pytest tests/ -q
-```
-
-- `test_schemas.py` — every tool: schema <2 KB, ≤6 required args, `dry_run`/`seed`
-  present, documented Args block
-- `test_returns.py` — envelope validity, the 4 KB budget, typed errors with remedies
-- `test_no_stdout.py` — AST scan for `print(`/`sys.stdout` plus a live capture check
-  (a single `print` corrupts JSON-RPC on stdio)
-- `test_pipeline.py` — end-to-end on the golden dataset, asserting on the data behind
-  the figures rather than pixels
-- `test_reproducibility.py` — **the acceptance test**: export the notebook, execute
-  it, compare the DE result
-
-The golden dataset is synthetic (`tests/golden/make_golden.py`): 12 samples ×
-2 conditions × 2 timepoints, 7 cell types, with a planted burn effect, a
-low-complexity neutrophil population, keratin/collagen ambient in every cell, and a
-deliberately mixed keratinocyte/fibroblast cluster — so the neutrophil warning,
-the ambient classification and the mixed-cluster branch all have something real to
-fire on. See `tests/golden/README.md`.
-
-## License
-
-MIT. See `NOTICE` for third-party attributions and the py-monocle situation.
+[MIT license](LICENSE) · [Attributions and data provenance](NOTICE)

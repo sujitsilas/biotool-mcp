@@ -1,7 +1,7 @@
 # Project Spec — `skin-mcp`: A Modular MCP Server for Dermatology / Skin scRNA-seq Analysis
 
 **Audience:** Claude Code (implementation agent)
-**Status:** build-ready spec, v1
+**Status** — Historical design record for the original single-cell server. See the [current README](README.md) and [live tool catalog](docs/tools.md) for supported names, defaults and workflows.
 **Reference materials in repo root:** `reference/macrophages_resident_recruited.ipynb` (style + analysis source of truth), `reference/mcp.md` (MCP SDK docs)
 
 ---

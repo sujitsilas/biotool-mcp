@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite the software version or exact commit used and the underlying scientific methods."
+title: BioTool MCP
+type: software
+authors:
+  - name: Scumpia Lab
+version: 0.2.0
+repository-code: "https://github.com/sujitsilas/biotool-mcp"
+license: MIT

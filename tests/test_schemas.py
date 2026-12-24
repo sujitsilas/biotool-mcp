@@ -11,11 +11,16 @@ import json
 
 import pytest
 
-from skinmcp.config import CONFIG
-from skinmcp.server import build_server
-from skinmcp.tools._base import REGISTRY
+from cellmcp.config import CONFIG
+from cellmcp.server import build_server
+from cellmcp.tools._base import REGISTRY
 
 build_server()
+@pytest.fixture(autouse=True)
+def restore_profile(monkeypatch):
+    monkeypatch.setattr(CONFIG, "profile", CONFIG.profile)
+
+
 TOOLS = sorted(REGISTRY.items())
 NAMES = [n for n, _ in TOOLS]
 
@@ -60,17 +65,22 @@ def test_all_params_have_json_types(name):
 
 
 def test_tool_names_are_namespaced():
+    # Read the prefix from the registry rather than hardcoding it, so a future
+    # rename is one constant and not a test edit. What is being asserted is the
+    # *shape* -- <root>.<namespace>.<verb>, three parts, one of the two documented roots.
+    from cellmcp.tools._base import TOOL_ROOTS
+
     for n in NAMES:
         parts = n.split(".")
-        assert parts[0] == "skin", f"{n} must start with 'skin.'"
-        assert len(parts) == 3, f"{n} must be skin.<namespace>.<verb>"
+        assert parts[0] in TOOL_ROOTS, f"{n} needs a supported namespace"
+        assert len(parts) == 3, f"{n} must be <root>.<namespace>.<verb>"
 
 
 def test_mcp_schemas_are_small():
     """Each tool's JSON schema must stay under 2 KB (§10)."""
     import asyncio
 
-    mcp = build_server()
+    mcp = build_server("full")
     big = []
     for t in asyncio.run(mcp.list_tools()):
         size = len(json.dumps(t.input_schema).encode())
@@ -83,13 +93,13 @@ def test_core_profile_is_small_enough():
     """`--profile core` must expose a set a 30B model can hold in context.
 
     The ceiling moved from 95 to 110 when composition, export and runtime were
-    promoted into core: gating `skin.abundance` had left a real session unable to
-    find `skin.abundance.proportions` when asked for exactly that plot, and a
+    promoted into core: gating `cell.abundance` had left a real session unable to
+    find `cell.abundance.proportions` when asked for exactly that plot, and a
     missing tool is a worse failure than a long list — the model improvises and
     burns the whole budget, whereas a long list only makes it slower to choose.
 
     If selection does start to degrade, the fix is trimming rarely-used tools out
-    of `skin.io` / `skin.meta` (one session reached for `set_label` when it wanted
+    of `cell.io` / `cell.meta` (one session reached for `set_label` when it wanted
     `load_h5ad`), NOT re-gating whole workflow namespaces.
     """
     old = CONFIG.profile
@@ -111,7 +121,7 @@ def test_destructive_tools_have_confirm():
 
 
 def test_every_namespace_is_documented():
-    from skinmcp.tools.help_tools import CATEGORY_BLURB
+    from cellmcp.tools.help_tools import CATEGORY_BLURB
 
     cats = {s.category for _, s in TOOLS}
     missing = cats - set(CATEGORY_BLURB)
@@ -121,9 +131,9 @@ def test_every_namespace_is_documented():
 def test_prompts_exist():
     from pathlib import Path
 
-    import skinmcp
+    import cellmcp
 
-    d = Path(skinmcp.__file__).parent / "prompts"
+    d = Path(cellmcp.__file__).parent / "prompts"
     names = {p.stem for p in d.glob("*.md")}
     expected = {"sop_new_project", "sop_qc_and_filter", "sop_first_pass_annotation",
                 "sop_decontamination_loop", "sop_subcluster", "sop_pseudobulk_de",
@@ -136,6 +146,7 @@ def test_prompts_registered_with_server():
     import asyncio
 
     mcp = build_server()
+    mcp = build_server("full")
     got = {p.name for p in asyncio.run(mcp.list_prompts())}
     assert "sop_qc_and_filter" in got
     assert len(got) >= 10

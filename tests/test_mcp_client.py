@@ -13,8 +13,8 @@ import json
 
 import pytest
 
-from skinmcp.config import CONFIG
-from skinmcp.server import build_server
+from cellmcp.config import CONFIG
+from cellmcp.server import build_server
 
 
 def _text(result) -> str:
@@ -27,13 +27,18 @@ def call(mcp, name: str, args: dict) -> dict:
     return json.loads(_text(res))
 
 
+@pytest.fixture(autouse=True)
+def single_cell_profile(monkeypatch):
+    monkeypatch.setattr(CONFIG, "profile", "core")
+
+
 @pytest.fixture()
 def mcp():
     return build_server()
 
 
 def test_tools_list_over_protocol(mcp):
-    """The default profile must carry a whole analysis end to end.
+    """The core profile must carry a whole analysis end to end.
 
     Counting tools is the wrong assertion — the default is `core` precisely to
     keep the list short enough that a local model still picks correctly. What
@@ -42,12 +47,12 @@ def test_tools_list_over_protocol(mcp):
     """
     tools = asyncio.run(mcp.list_tools())
     names = {t.name for t in tools}
-    for expected in ("skin.memory.open_project", "skin.io.load_h5ad",
-                     "skin.qc.sample_stats", "skin.cluster.leiden",
-                     "skin.sub.extract", "skin.de.pseudobulk",
-                     "skin.plot.volcano_grid", "skin.plot.umap",
-                     "skin.help.workflow"):
-        assert expected in names, f"{expected} is missing from the default profile"
+    for expected in ("cell.memory.open_project", "cell.io.load_h5ad",
+                     "cell.qc.sample_stats", "cell.cluster.leiden",
+                     "cell.sub.extract", "cell.de.pseudobulk",
+                     "cell.plot.de", "cell.plot.umap",
+                     "cell.help.workflow"):
+        assert expected in names, f"{expected} is missing from the core profile"
     for t in tools:
         assert t.description, f"{t.name} has no description"
         assert t.input_schema.get("type") == "object"
@@ -55,7 +60,7 @@ def test_tools_list_over_protocol(mcp):
 
 def test_full_profile_is_a_superset():
     """`full` adds the specialist namespaces without changing the core ones."""
-    from skinmcp.config import CONFIG
+    from cellmcp.config import CONFIG
 
     core = {t.name for t in asyncio.run(build_server().list_tools())}
     old = CONFIG.profile
@@ -66,48 +71,48 @@ def test_full_profile_is_a_superset():
         CONFIG.profile = old
     assert core < full, "full must expose strictly more than core"
     # Only genuinely specialist namespaces may be gated. Composition, export and
-    # runtime management are ordinary work: gating skin.abundance once left a
-    # session unable to find skin.abundance.proportions when asked for exactly
+    # runtime management are ordinary work: gating cell.abundance once left a
+    # session unable to find cell.abundance.proportions when asked for exactly
     # that plot, so it improvised and failed.
     assert {n.rsplit(".", 1)[0] for n in full - core} <= {
-        "skin.ccc", "skin.traj", "skin.atlas",
+        "cell.ccc", "cell.traj", "cell.atlas",
     }, sorted(full - core)
 
 
 def test_core_carries_the_tools_a_normal_analysis_needs():
     """Regression: these were gated and a real session broke on their absence."""
     names = {t.name for t in asyncio.run(build_server().list_tools())}
-    for expected in ("skin.abundance.proportions", "skin.export.notebook",
-                     "skin.runtime.create", "skin.runtime.status"):
-        assert expected in names, f"{expected} is gated out of the default profile"
+    for expected in ("cell.abundance.proportions", "cell.export.notebook",
+                     "cell.runtime.create", "cell.runtime.status"):
+        assert expected in names, f"{expected} is gated out of the core profile"
 
 
 def test_prompts_list_and_get(mcp):
     prompts = asyncio.run(mcp.list_prompts())
-    assert len(prompts) >= 10
+    assert len(prompts) >= 9
     got = asyncio.run(mcp.get_prompt("sop_qc_and_filter", {}))
     body = got.messages[0].content.text
-    assert "skin.qc.sample_stats" in body
+    assert "cell.qc.sample_stats" in body
     assert "neutrophil" in body.lower()
 
 
 def test_full_call_roundtrip(mcp, project, golden_path):
     """The failure this file exists for: a tool returning its dict cleanly."""
-    out = call(mcp, "skin.memory.open_project",
+    out = call(mcp, "cell.memory.open_project",
                {"name": "mcp_roundtrip", "organism": "mouse"})
     assert out["ok"] is True
     pid = out["summary"]["project_id"]
     assert out["next_suggested_tools"]
 
-    out = call(mcp, "skin.io.load_h5ad",
+    out = call(mcp, "cell.io.load_h5ad",
                {"path": str(golden_path), "organism": "mouse", "project_id": pid})
     assert out["ok"] and out["dataset_id"].startswith("ds_")
     ds = out["dataset_id"]
 
-    out = call(mcp, "skin.io.describe", {"dataset_id": ds, "project_id": pid})
+    out = call(mcp, "cell.io.describe", {"dataset_id": ds, "project_id": pid})
     assert out["summary"]["n_obs"] == 7200
 
-    out = call(mcp, "skin.qc.sample_stats", {"dataset_id": ds, "project_id": pid})
+    out = call(mcp, "cell.qc.sample_stats", {"dataset_id": ds, "project_id": pid})
     assert out["summary"]["n_samples"] == 12
     assert len(json.dumps(out).encode()) <= CONFIG.max_return_bytes
 
@@ -115,7 +120,7 @@ def test_full_call_roundtrip(mcp, project, golden_path):
 def test_errors_come_back_as_data_not_protocol_errors(mcp, project):
     """A typed tool error must be an ok=False payload, not an MCP error frame —
     otherwise a small model sees a transport failure instead of a remedy."""
-    res = asyncio.run(mcp.call_tool("skin.io.describe",
+    res = asyncio.run(mcp.call_tool("cell.io.describe",
                                     {"dataset_id": "ds_nope", "project_id": project}))
     payload = json.loads(_text(res))
     assert payload["ok"] is False
@@ -124,23 +129,23 @@ def test_errors_come_back_as_data_not_protocol_errors(mcp, project):
 
 
 def test_resources_are_readable(mcp, project, golden_path):
-    out = call(mcp, "skin.memory.open_project",
+    out = call(mcp, "cell.memory.open_project",
                {"name": "res_test", "organism": "mouse"})
     pid = out["summary"]["project_id"]
-    out = call(mcp, "skin.io.load_h5ad",
+    out = call(mcp, "cell.io.load_h5ad",
                {"path": str(golden_path), "organism": "mouse", "project_id": pid})
     ds = out["dataset_id"]
 
-    contents = list(asyncio.run(mcp.read_resource(f"skin://project/{pid}/summary")))
+    contents = list(asyncio.run(mcp.read_resource(f"cell://project/{pid}/summary")))
     brief = json.loads(contents[0].content)
     assert brief["project"]["project_id"] == pid
 
-    contents = list(asyncio.run(mcp.read_resource(f"skin://dataset/{ds}/obs_schema")))
+    contents = list(asyncio.run(mcp.read_resource(f"cell://dataset/{ds}/obs_schema")))
     schema = json.loads(contents[0].content)
     assert schema["n_obs"] == 7200
     assert "Sample" in schema["obs"]
 
-    contents = list(asyncio.run(mcp.read_resource("skin://knowledge/markers/mouse")))
+    contents = list(asyncio.run(mcp.read_resource("cell://knowledge/markers/mouse")))
     km = json.loads(contents[0].content)
     assert "Keratinocytes" in km["lineages"]
 
@@ -150,9 +155,9 @@ def test_core_profile_hides_advanced_namespaces():
     try:
         CONFIG.profile = "core"
         names = {t.name for t in asyncio.run(build_server(profile="core").list_tools())}
-        assert "skin.qc.sample_stats" in names
-        assert not any(n.startswith("skin.ccc.") for n in names)
-        assert not any(n.startswith("skin.atlas.") for n in names)
+        assert "cell.qc.sample_stats" in names
+        assert not any(n.startswith("cell.ccc.") for n in names)
+        assert not any(n.startswith("cell.atlas.") for n in names)
     finally:
         CONFIG.profile = old
         build_server(profile=old)

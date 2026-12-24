@@ -1,6 +1,6 @@
 """Design construction for pseudobulk DE.
 
-Both bugs here made `skin.de.pseudobulk` fail on a perfectly ordinary design —
+Both bugs here made `cell.de.pseudobulk` fail on a perfectly ordinary design —
 a condition column with four timepoints — while reporting a cause that was not
 the real one. The golden fixture has two condition levels and no covariate
 column, so neither was reachable from the existing tests.
@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from skinmcp.tools import de_tools, io_tools
+from cellmcp.tools import de_tools, io_tools
 
 
 @pytest.fixture()

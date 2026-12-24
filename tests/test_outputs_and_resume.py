@@ -1,7 +1,7 @@
 """Where results are written, and what a resumed session can see.
 
 Both behaviours come from one real failure: a session was compacted mid-analysis,
-the next agent could not find the figures (they were under ~/.skinmcp, which the
+the next agent could not find the figures (they were under ~/.cellmcp, which the
 host app could not read), concluded they were missing, and recomputed the split
 UMAP and a D10 pseudobulk DE that both already existed.
 """
@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from skinmcp.memory import recall, store
-from skinmcp.tools import io_tools, memory_tools
+from cellmcp.memory import recall, store
+from cellmcp.tools import io_tools, memory_tools
 
 
 class TestOutputLocation:
@@ -39,7 +39,7 @@ class TestOutputLocation:
 
     def test_unwritable_output_dir_falls_back(self, project, tmp_path):
         """A bad location must not make every plotting tool fail."""
-        from skinmcp.tools._base import Ctx
+        from cellmcp.tools._base import Ctx
 
         store.set_output_dir(project, "/proc/nope/cannot/write/here")
         ctx = Ctx(tool="t", project_id=project, seed=0, dry_run=False)
@@ -54,7 +54,7 @@ class TestResumeBriefing:
         data.write_bytes(golden_path.read_bytes())
         ds = io_tools.load_h5ad(path=str(data), organism="mouse",
                                 project_id=project)["dataset_id"]
-        from skinmcp.tools import qc_tools
+        from cellmcp.tools import qc_tools
 
         r = qc_tools.sample_stats(dataset_id=ds, project_id=project)
         assert r["ok"] and r["artifacts"], r.get("error")
@@ -73,14 +73,14 @@ class TestResumeBriefing:
 
     def test_repeated_failures_collapse(self, project):
         """One stuck loop used to fill the briefing and hide real progress."""
-        steps = [{"step_id": i, "tool": "skin.io.set_label", "ok": 0,
+        steps = [{"step_id": i, "tool": "cell.io.set_label", "ok": 0,
                   "error": "NOT_FOUND: unknown handle 'x.h5ad'"} for i in range(1, 9)]
-        steps.append({"step_id": 9, "tool": "skin.de.pseudobulk", "ok": 0,
+        steps.append({"step_id": 9, "tool": "cell.de.pseudobulk", "ok": 0,
                       "error": "INSUFFICIENT_REPLICATES: not enough samples"})
         flags = recall.open_flags(project, steps)
         assert len(flags) == 2, flags
         assert "x8" in flags[0] and "last step 8" in flags[0]
 
     def test_successful_steps_are_not_flagged(self, project):
-        ok = [{"step_id": 1, "tool": "skin.io.load_h5ad", "ok": 1, "error": ""}]
+        ok = [{"step_id": 1, "tool": "cell.io.load_h5ad", "ok": 1, "error": ""}]
         assert recall.open_flags(project, ok) == []

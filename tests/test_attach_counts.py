@@ -15,8 +15,8 @@ import pandas as pd
 import pytest
 import scanpy as sc
 
-from skinmcp import registry
-from skinmcp.tools import io_tools, subcluster_tools
+from cellmcp import registry
+from cellmcp.tools import io_tools, subcluster_tools
 
 
 @pytest.fixture()
@@ -65,7 +65,7 @@ class TestMissingCountsIsActionable:
         assert not r["ok"]
         e = r["error"]
         assert e["code"] == "MISSING_COUNTS"
-        assert e["suggested_tool"] == "skin.io.attach_counts"
+        assert e["suggested_tool"] == "cell.io.attach_counts"
         assert "ASK THE USER" in e["remedy"]
 
 

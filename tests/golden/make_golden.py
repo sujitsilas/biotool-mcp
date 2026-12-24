@@ -127,7 +127,7 @@ def build(n_cells: int = 7200, n_bg_genes: int = 550, seed: int = 0):
 
     adata = ad.AnnData(X=X, obs=obs, var=pd.DataFrame(index=pd.Index(genes)))
     adata.layers["counts"] = adata.X.copy()
-    adata.uns["skinmcp"] = {"organism": "mouse", "x_state": "counts",
+    adata.uns["cellmcp"] = {"organism": "mouse", "x_state": "counts",
                             "chemistry": "10x_3prime_v3", "source": "synthetic golden"}
     return adata
 

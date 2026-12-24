@@ -10,24 +10,27 @@ GOLDEN = Path(__file__).parent / "golden" / "golden_mouse_skin.h5ad"
 
 
 @pytest.fixture(scope="session")
-def golden_path() -> Path:
+def golden_path(tmp_path_factory) -> Path:
     if not GOLDEN.exists():
         import subprocess
         import sys
 
         subprocess.run([sys.executable, str(GOLDEN.parent / "make_golden.py")], check=True)
-    return GOLDEN
+    return Path(shutil.copy2(GOLDEN, tmp_path_factory.mktemp("fixture")))
 
 
 @pytest.fixture()
 def project(tmp_path_factory):
     """A throwaway project root plus an open project, torn down afterwards."""
-    from skinmcp.config import CONFIG
-    from skinmcp.memory import store
-    from skinmcp.registry import cache_clear
-    from skinmcp.tools import memory_tools
+    from cellmcp.config import CONFIG
+    from cellmcp.memory import store
+    from cellmcp.registry import cache_clear
+    from cellmcp.tools import memory_tools
 
-    root = Path(tempfile.mkdtemp(prefix="skinmcp_test_"))
+    root = Path(tempfile.mkdtemp(prefix="cellmcp_test_"))
+    from cellmcp.tools import _base
+
+    active = _base.get_active_project()
     old = CONFIG.project_root
     CONFIG.project_root = root
     store.close_all()
@@ -41,6 +44,7 @@ def project(tmp_path_factory):
 
     store.close_all()
     cache_clear()
+    _base.set_active_project(active)
     CONFIG.project_root = old
     shutil.rmtree(root, ignore_errors=True)
 
@@ -48,7 +52,7 @@ def project(tmp_path_factory):
 @pytest.fixture()
 def loaded(project, golden_path):
     """The golden dataset loaded into a fresh project."""
-    from skinmcp.tools import io_tools
+    from cellmcp.tools import io_tools
 
     r = io_tools.load_h5ad(path=str(golden_path), organism="mouse", label="raw",
                            project_id=project)

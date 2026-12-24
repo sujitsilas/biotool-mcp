@@ -9,8 +9,10 @@ what happened here: a lock pinned to R 4.4.2 against an installed R 4.6.1.
 
 from __future__ import annotations
 
-from skinmcp.config import CONFIG
-from skinmcp.runtimes import bridge
+import pytest
+
+from cellmcp.config import CONFIG
+from cellmcp.runtimes import bridge
 
 
 class TestRscriptSelection:
@@ -39,7 +41,7 @@ class TestRscriptSelection:
         monkeypatch.setattr(CONFIG, "rscript", "/nope/does/not/exist/Rscript")
         ok, msg = bridge.rscript_available()
         assert ok is False
-        assert "SKINMCP_RSCRIPT" in msg
+        assert "CELLMCP_RSCRIPT" in msg
 
 
 class TestStaleToolchainVars:
@@ -137,7 +139,7 @@ class TestStaleLibraryDetection:
     """A library built by another R is an obstacle, not a built runtime.
 
     R refuses to load a package built by an R with different internals, so
-    treating "directory is non-empty" as "already built" made skin.runtime.create
+    treating "directory is non-empty" as "already built" made cell.runtime.create
     report success having installed nothing, and every R-backed tool then failed
     at library().
     """
@@ -150,14 +152,14 @@ class TestStaleLibraryDetection:
             f"Built: R {built}; aarch64-apple-darwin23; 2026-04-25 15:49:08 UTC; unix\n")
 
     def test_reads_the_r_version_a_library_was_built_by(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _library_r_minor
+        from cellmcp.tools.runtime_tools import _library_r_minor
 
         for n in ("bit", "blob", "hms"):
             self._pkg(tmp_path, n, "4.6.0")
         assert _library_r_minor(tmp_path) == "4.6"
 
     def test_majority_wins_over_a_stray_package(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _library_r_minor
+        from cellmcp.tools.runtime_tools import _library_r_minor
 
         for n in ("aaa", "bbb", "ccc"):
             self._pkg(tmp_path, n, "4.4.3")
@@ -165,7 +167,7 @@ class TestStaleLibraryDetection:
         assert _library_r_minor(tmp_path) == "4.4"
 
     def test_empty_and_undescribed_libraries_are_unknown(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _library_r_minor
+        from cellmcp.tools.runtime_tools import _library_r_minor
 
         assert _library_r_minor(tmp_path) == ""
         (tmp_path / "junk").mkdir()
@@ -176,7 +178,7 @@ class TestLockSatisfaction:
     """"Non-empty" is not "built".
 
     A restore that dies partway leaves renv and BiocManager behind and nothing
-    else. Treating that as a built runtime made skin.runtime.create report
+    else. Treating that as a built runtime made cell.runtime.create report
     already_exists on a library holding 2 of ~150 packages, twice in a row,
     after which every vetted script failed at library().
     """
@@ -191,7 +193,7 @@ class TestLockSatisfaction:
         return p
 
     def test_partial_library_is_not_satisfied(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _lock_satisfied_by
+        from cellmcp.tools.runtime_tools import _lock_satisfied_by
 
         lock = self._lock(tmp_path, "renv", "BiocManager", "DESeq2", "miloR")
         lib = tmp_path / "library"
@@ -200,7 +202,7 @@ class TestLockSatisfaction:
         assert _lock_satisfied_by(lock, lib) is False
 
     def test_complete_library_is_satisfied(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _lock_satisfied_by
+        from cellmcp.tools.runtime_tools import _lock_satisfied_by
 
         lock = self._lock(tmp_path, "renv", "DESeq2")
         lib = tmp_path / "library"
@@ -209,7 +211,7 @@ class TestLockSatisfaction:
         assert _lock_satisfied_by(lock, lib) is True
 
     def test_unreadable_or_empty_lock_is_never_satisfied(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _lock_satisfied_by
+        from cellmcp.tools.runtime_tools import _lock_satisfied_by
 
         lib = tmp_path / "library"
         lib.mkdir()
@@ -228,7 +230,7 @@ class TestBiocArchiveFallback:
     """
 
     def test_parses_the_package_renv_gave_up_on(self):
-        from skinmcp.tools.runtime_tools import _unretrievable
+        from cellmcp.tools.runtime_tools import _unretrievable
 
         assert _unretrievable(
             "Error: failed to retrieve package 'bioc::celda@1.22.0'") == ("celda", "1.22.0")
@@ -236,7 +238,7 @@ class TestBiocArchiveFallback:
             "failed to retrieve package 'scDblFinder@1.20.0'") == ("scDblFinder", "1.20.0")
 
     def test_ignores_unrelated_failures(self):
-        from skinmcp.tools.runtime_tools import _unretrievable
+        from cellmcp.tools.runtime_tools import _unretrievable
 
         # Must not trigger the archive path for a compiler error or a 404 on
         # something that is not a version pin problem.
@@ -246,12 +248,12 @@ class TestBiocArchiveFallback:
     def test_reads_the_bioconductor_release_from_the_lock(self):
         from pathlib import Path as P
 
-        from skinmcp.tools.runtime_tools import _bioc_release
+        from cellmcp.tools.runtime_tools import _bioc_release
 
-        assert _bioc_release(P("src/skinmcp/runtimes/r/renv.lock")) == "3.20"
+        assert _bioc_release(P("src/cellmcp/runtimes/r/renv.lock")) == "3.20"
 
     def test_gives_up_when_the_lock_names_no_bioconductor_release(self, tmp_path):
-        from skinmcp.tools.runtime_tools import _install_from_bioc_archive
+        from cellmcp.tools.runtime_tools import _install_from_bioc_archive
 
         lock = tmp_path / "renv.lock"
         lock.write_text('{"Packages": {}}')
@@ -269,7 +271,7 @@ class TestPartialLockfile:
     def test_drops_only_the_named_packages(self, tmp_path):
         import json
 
-        from skinmcp.tools.runtime_tools import _lock_without
+        from cellmcp.tools.runtime_tools import _lock_without
         src = tmp_path / "renv.lock"
         src.write_text(json.dumps({
             "R": {"Version": "4.4.2", "Repositories": [{"Name": "CRAN", "URL": "u"}]},
@@ -285,7 +287,7 @@ class TestPartialLockfile:
     def test_leaves_the_original_untouched(self, tmp_path):
         import json
 
-        from skinmcp.tools.runtime_tools import _lock_without
+        from cellmcp.tools.runtime_tools import _lock_without
         src = tmp_path / "renv.lock"
         src.write_text(json.dumps({"Packages": {"celda": {}, "DESeq2": {}}}))
         _lock_without(src, ["celda"], tmp_path / "w")
@@ -298,38 +300,21 @@ class TestGithubToken:
     network error that never mentions rate limits."""
 
     def test_existing_credentials_are_left_alone(self, monkeypatch):
-        from skinmcp.tools import runtime_tools
+        from cellmcp.tools import runtime_tools
 
         monkeypatch.setenv("GITHUB_PAT", "already-set")
         monkeypatch.setattr(runtime_tools.shutil, "which",
                             lambda _: (_ for _ in ()).throw(AssertionError("must not shell out")))
         assert runtime_tools._github_env()["GITHUB_PAT"] == "already-set"
 
-    def test_borrows_the_gh_cli_token(self, monkeypatch):
-        import subprocess as sp
-
-        from skinmcp.tools import runtime_tools
+    def test_never_reads_credentials_from_the_cli(self, monkeypatch):
+        from cellmcp.tools import runtime_tools
 
         monkeypatch.delenv("GITHUB_PAT", raising=False)
         monkeypatch.delenv("GITHUB_TOKEN", raising=False)
         monkeypatch.setattr(runtime_tools.shutil, "which", lambda _: "/usr/bin/gh")
         monkeypatch.setattr(runtime_tools.subprocess, "run",
-                            lambda *a, **k: sp.CompletedProcess(a, 0, "gho_tok\n", ""))
-        assert runtime_tools._github_env()["GITHUB_PAT"] == "gho_tok"
-
-    def test_survives_gh_being_absent_or_logged_out(self, monkeypatch):
-        import subprocess as sp
-
-        from skinmcp.tools import runtime_tools
-
-        monkeypatch.delenv("GITHUB_PAT", raising=False)
-        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-        monkeypatch.setattr(runtime_tools.shutil, "which", lambda _: None)
-        assert "GITHUB_PAT" not in runtime_tools._github_env()
-
-        monkeypatch.setattr(runtime_tools.shutil, "which", lambda _: "/usr/bin/gh")
-        monkeypatch.setattr(runtime_tools.subprocess, "run",
-                            lambda *a, **k: sp.CompletedProcess(a, 1, "", "not logged in"))
+                            lambda *a, **k: pytest.fail("unexpected credential lookup"))
         assert "GITHUB_PAT" not in runtime_tools._github_env()
 
 
@@ -345,7 +330,7 @@ class TestCellChatPinIsReal:
         import json
         from pathlib import Path as P
 
-        cc = json.loads(P("src/skinmcp/runtimes/r/renv.lock").read_text())["Packages"]["CellChat"]
+        cc = json.loads(P("src/cellmcp/runtimes/r/renv.lock").read_text())["Packages"]["CellChat"]
         assert cc["RemoteSha"] == "a0d3b2d231d46c8787177fffeac908270c253747"
         assert cc["RemoteRef"] == f"v{cc['Version']}", "ref should name the version's tag"
         assert cc["Version"] == "2.1.2"

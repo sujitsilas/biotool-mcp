@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from skinmcp.returns import ToolResult, enforce_budget
-from skinmcp.tools import io_tools, memory_tools, qc_tools
+from cellmcp.returns import ToolResult, enforce_budget
+from cellmcp.tools import io_tools, memory_tools, qc_tools
 
 BUDGET = 4096
 
@@ -48,13 +48,13 @@ def test_oversized_summary_spills_to_a_resource(project):
     out = enforce_budget(payload, project_id=project, step_id=1)
     assert _size(out) <= BUDGET
     assert out["truncated"] is True
-    assert any("skin://" in w for w in out["warnings"])
+    assert any("cell://" in w for w in out["warnings"])
 
 
 def test_nan_and_inf_become_null():
     import numpy as np
 
-    from skinmcp.returns import jsonable
+    from cellmcp.returns import jsonable
 
     out = jsonable({"a": np.nan, "b": np.inf, "c": -np.inf, "d": np.float32(1.5),
                     "e": np.int64(3), "f": np.array([1, 2])})
@@ -81,7 +81,7 @@ def test_missing_obs_key_lists_available(loaded):
 
 
 def test_no_project_is_typed():
-    from skinmcp.tools import _base
+    from cellmcp.tools import _base
 
     old = _base.get_active_project()
     try:
@@ -89,13 +89,13 @@ def test_no_project_is_typed():
         r = io_tools.describe(dataset_id="x")
         assert r["ok"] is False
         assert r["error"]["code"] == "NO_PROJECT"
-        assert "skin.memory.open_project" in r["next_suggested_tools"]
+        assert "cell.memory.open_project" in r["next_suggested_tools"]
     finally:
         _base.set_active_project(old or "")
 
 
 def test_dry_run_executes_nothing(loaded):
-    from skinmcp.memory import store
+    from cellmcp.memory import store
 
     pid, ds = loaded
     before = len(store.list_datasets(pid))
@@ -107,21 +107,21 @@ def test_dry_run_executes_nothing(loaded):
 
 
 def test_every_step_is_logged_including_failures(loaded):
-    from skinmcp.memory import store
+    from cellmcp.memory import store
 
     pid, ds = loaded
     io_tools.describe(dataset_id="bogus", project_id=pid)
     steps = store.get_steps(pid, limit=50)
     failed = [s for s in steps if not s["ok"]]
     assert failed, "failures must still append a provenance row"
-    assert failed[-1]["tool"] == "skin.io.describe"
+    assert failed[-1]["tool"] == "cell.io.describe"
     assert "INVALID_HANDLE" in (failed[-1]["error"] or "")
 
 
 def test_steps_capture_versions(loaded):
     import json as _json
 
-    from skinmcp.memory import store
+    from cellmcp.memory import store
 
     pid, ds = loaded
     qc_tools.sample_stats(dataset_id=ds, project_id=pid)
@@ -150,7 +150,7 @@ class TestNothingCanKillTheProcess:
         """
         import contextlib
 
-        from skinmcp.tools._base import REGISTRY
+        from cellmcp.tools._base import REGISTRY
 
         @contextlib.contextmanager
         def cm():
@@ -162,9 +162,9 @@ class TestNothingCanKillTheProcess:
         return cm()
 
     def test_unserialisable_summary_degrades_instead_of_raising(self, project):
-        from skinmcp.tools._base import Ctx, tool
+        from cellmcp.tools._base import Ctx, tool
 
-        @tool("skin.help.__unserialisable", category="help", summary="test only")
+        @tool("cell.help.__unserialisable", category="help", summary="test only")
         def _bad(project_id: str = "", dry_run: bool = False, seed: int = 0,
                  *, ctx: Ctx) -> None:
             """Emit something json cannot represent.
@@ -176,7 +176,7 @@ class TestNothingCanKillTheProcess:
             """
             ctx.summary = {("a", "b"): "tuple key", "obj": object()}
 
-        with self._temp_tool("skin.help.__unserialisable"):
+        with self._temp_tool("cell.help.__unserialisable"):
             r = _bad(project_id=project)       # must return, not raise
             assert isinstance(r, dict)
             assert r["ok"] in (True, False)
@@ -185,10 +185,10 @@ class TestNothingCanKillTheProcess:
     def test_unserialisable_error_details_degrade(self, project):
         import pandas as pd
 
-        from skinmcp.errors import BadParam
-        from skinmcp.tools._base import Ctx, tool
+        from cellmcp.errors import BadParam
+        from cellmcp.tools._base import Ctx, tool
 
-        @tool("skin.help.__baderror", category="help", summary="test only")
+        @tool("cell.help.__baderror", category="help", summary="test only")
         def _raiser(project_id: str = "", dry_run: bool = False, seed: int = 0,
                     *, ctx: Ctx) -> None:
             """Raise with details carrying a MultiIndex.
@@ -202,7 +202,7 @@ class TestNothingCanKillTheProcess:
                 .groupby(["a", "b"], observed=True)["n"].sum()
             raise BadParam("nope", details={"cells": s.to_dict()})
 
-        with self._temp_tool("skin.help.__baderror"):
+        with self._temp_tool("cell.help.__baderror"):
             r = _raiser(project_id=project)
             assert r["ok"] is False
             assert r["error"]["code"] == "BAD_PARAM"
@@ -211,8 +211,8 @@ class TestNothingCanKillTheProcess:
     def test_provenance_failure_is_not_fatal(self, project, monkeypatch):
         import sqlite3
 
-        from skinmcp.memory import store
-        from skinmcp.tools import io_tools
+        from cellmcp.memory import store
+        from cellmcp.tools import io_tools
 
         def boom(*a, **k):
             raise sqlite3.OperationalError("database is locked")

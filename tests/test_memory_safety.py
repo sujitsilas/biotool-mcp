@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from skinmcp import config, registry
-from skinmcp.errors import InsufficientMemory
+from cellmcp import config, registry
+from cellmcp.errors import InsufficientMemory
 
 
 class TestNoArrowStrings:
@@ -26,7 +26,7 @@ class TestNoArrowStrings:
     is installed, and pyarrow's allocator answers an allocation failure with
     SIGSEGV rather than MemoryError. There are 170+ `.astype(str)` call sites
     in this package; every one of them was a way to kill the process. The fix
-    is a single global setting in skinmcp/__init__.py, which is exactly the
+    is a single global setting in cellmcp/__init__.py, which is exactly the
     kind of thing a dependency bump undoes silently -- hence this test.
     """
 

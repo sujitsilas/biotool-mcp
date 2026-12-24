@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from skinmcp import registry
+from cellmcp import registry
 
 
 def _adata(n=20, g=5):
@@ -54,7 +54,7 @@ class TestSlashSanitisation:
         # Round-trips through disk without raising, and the labels survive
         # somewhere recoverable rather than being silently dropped.
         assert back.n_obs == a.n_obs
-        renames = registry.skinmcp_uns(back).get("h5ad_key_renames")
+        renames = registry.cellmcp_uns(back).get("h5ad_key_renames")
         assert renames, "a rename map must be recorded so labels can be restored"
         assert any("/" in k for k in renames)
 
@@ -111,7 +111,7 @@ class TestPathVsHandle:
     """A file path where a handle belongs is the single most common model error."""
 
     def test_path_names_the_right_loader(self, project):
-        from skinmcp.errors import InvalidHandle
+        from cellmcp.errors import InvalidHandle
 
         with pytest.raises(InvalidHandle) as e:
             registry.load(project, "/data/macrophages.h5ad")
@@ -121,7 +121,7 @@ class TestPathVsHandle:
     def test_an_existing_file_says_so_loudly(self, project, tmp_path):
         """Otherwise the message reads as "wrong path" and the caller hunts.
 
-        A real session cycled three candidate paths through skin.io.set_label
+        A real session cycled three candidate paths through cell.io.set_label
         seventeen times, starting with the correct one, because nothing said the
         path was fine and the tool was wrong.
         """
@@ -143,7 +143,7 @@ class TestRepeatedFailureEscalation:
     """A caller looping on one broken call needs a different answer, not the same one."""
 
     def test_third_identical_failure_escalates(self, project):
-        from skinmcp.tools import _base, io_tools
+        from cellmcp.tools import _base, io_tools
 
         _base._clear_repeat()
         bad = "/definitely/not/here/x.h5ad"
@@ -155,7 +155,7 @@ class TestRepeatedFailureEscalation:
         assert seen[2]["error"]["remedy"].startswith("STOP.")
 
     def test_a_success_resets_the_streak(self, project):
-        from skinmcp.tools import _base, io_tools, memory_tools
+        from cellmcp.tools import _base, io_tools, memory_tools
 
         _base._clear_repeat()
         bad = "/definitely/not/here/x.h5ad"
@@ -175,7 +175,7 @@ class TestClusteringGuardrails:
     """
 
     def test_many_clusters_suggests_a_lower_resolution(self):
-        from skinmcp.tools import cluster_tools
+        from cellmcp.tools import cluster_tools
 
         assert cluster_tools.leiden.__wrapped__.__defaults__[0] == 0.5, \
             "leiden must start low and be raised, not the reverse"
@@ -183,13 +183,13 @@ class TestClusteringGuardrails:
     def test_subclustering_also_starts_low(self):
         import inspect
 
-        from skinmcp.tools import subcluster_tools
+        from cellmcp.tools import subcluster_tools
 
         for fn in (subcluster_tools.pipeline, subcluster_tools.recluster):
             assert inspect.signature(fn).parameters["resolution"].default == 0.5, fn
 
     def test_bulk_discard_labels_are_flagged(self):
-        from skinmcp.tools.annotate_tools import _warn_on_discards
+        from cellmcp.tools.annotate_tools import _warn_on_discards
 
         class Ctx:
             def __init__(self):
@@ -205,7 +205,7 @@ class TestClusteringGuardrails:
         assert ctx.msgs and "44%" in ctx.msgs[0]
 
     def test_a_small_discard_is_not_flagged(self):
-        from skinmcp.tools.annotate_tools import _warn_on_discards
+        from cellmcp.tools.annotate_tools import _warn_on_discards
 
         class Ctx:
             def __init__(self):

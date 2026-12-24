@@ -1,6 +1,6 @@
 """The execution escape hatch, and the shared runtime it runs in.
 
-Sessions repeatedly abandoned skin-mcp for the host's Python sandbox — which has
+Sessions repeatedly abandoned cell-mcp for the host's Python sandbox — which has
 no numpy, no pandas and no filesystem — because nothing here could run code the
 typed tools did not already cover. These tests pin the properties that make the
 escape hatch safe to reach for.
@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from skinmcp.config import CONFIG
-from skinmcp.tools import runtime_tools
+from cellmcp.config import CONFIG
+from cellmcp.tools import runtime_tools
 
 
 @pytest.fixture()
@@ -44,15 +44,12 @@ class TestGuards:
         assert not r["ok"]
         assert "disabled" in r["error"]["message"]
 
-    def test_names_create_when_the_runtime_is_missing(self, project, raw_exec_on, tmp_path):
-        old = CONFIG.project_root
-        CONFIG.project_root = tmp_path          # a root with no runtime built
-        try:
-            r = runtime_tools.exec_python(code="print(1)", confirm=True, project_id=project)
-        finally:
-            CONFIG.project_root = old
+    def test_names_create_when_the_runtime_is_missing(self, project, raw_exec_on, tmp_path, monkeypatch):
+        # Keep the real project open. Only its optional interpreter is absent.
+        monkeypatch.setattr(CONFIG, "shared_python", lambda: tmp_path / "missing")
+        r = runtime_tools.exec_python(code="print(1)", confirm=True, project_id=project)
         assert not r["ok"]
-        assert r["error"]["suggested_tool"] == "skin.runtime.create"
+        assert r["error"]["suggested_tool"] == "cell.runtime.create"
 
     def test_dry_run_never_executes(self, project, raw_exec_on):
         r = runtime_tools.exec_python(code="raise SystemExit(3)", confirm=True,
@@ -67,7 +64,7 @@ class TestRVersionPreflight:
         reporting only "package 'BiocManager' is not available"."""
         import json
 
-        from skinmcp.errors import RuntimeUnavailable
+        from cellmcp.errors import RuntimeUnavailable
 
         lock = tmp_path / "renv.lock"
         lock.write_text(json.dumps({"R": {"Version": "4.4.2"},

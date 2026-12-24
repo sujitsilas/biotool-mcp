@@ -8,22 +8,12 @@ byte-identical counts matrix on every run, and `conftest.py` rebuilds it
 automatically the first time a fixture asks for it. A fresh clone runs
 `pytest tests/` with no extra step; the first run just pays ~3 s to generate it.
 
-## Why not a public accession
+## Scope
 
-The spec asks for a small public mouse skin/wound dataset subsampled to ~15k cells.
-That is the right long-term choice and the recommended candidates are:
-
-| accession | what it is | why it fits |
-|---|---|---|
-| **GSE142471** | Guerrero-Juarez et al., Nat Commun 2019 — mouse wound scRNA-seq | canonical wound timecourse, fibroblast focus |
-| **GSE153596** | Haensel et al., Cell Rep 2020 — mouse wound epidermis | keratinocyte states, good for the epithelial branch |
-| **GSE181録** *(verify)* | burn/thermal injury mouse skin | closest to the lab's own design |
-
-None can be committed to a git repository: even subsampled they are hundreds of MB,
-and redistributing GEO-derived expression matrices carries attribution obligations
-this repo should not silently take on. Pick one at build time, subsample it, and
-document the accession here — but do it with a download-on-demand fixture, not a
-committed blob.
+This fixture tests the implementation against known synthetic effects. It does
+not validate generalization to real studies or other tissues. For external
+validation, use a separately reviewed dataset with a verified accession,
+appropriate permissions and a documented analysis plan.
 
 ## What the synthetic set is built to exercise
 

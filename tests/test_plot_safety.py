@@ -17,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from skinmcp.style.rcparams import style  # noqa: E402
+from cellmcp.style.rcparams import style  # noqa: E402
 
 
 def test_concurrent_styles_do_not_bleed():

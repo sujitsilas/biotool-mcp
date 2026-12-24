@@ -20,7 +20,7 @@ import pytest
 import scipy.io as sio
 import scipy.sparse as sp
 
-from skinmcp.runtimes.seurat_import import read_seurat_export
+from cellmcp.runtimes.seurat_import import read_seurat_export
 
 
 def _write_export(d, *, n=20, g=8, assays=("SCT",), reductions=("pca", "umap"),
@@ -212,7 +212,7 @@ class TestSymmetricWriter:
     def _round(self, tmp_path):
         _write_export(tmp_path / "e")
         a = read_seurat_export(tmp_path / "e")
-        from skinmcp.runtimes.seurat_import import write_interchange
+        from cellmcp.runtimes.seurat_import import write_interchange
 
         man = write_interchange(a, tmp_path / "out", assay="SCT")
         return a, man
@@ -240,7 +240,7 @@ class TestSymmetricWriter:
         m = sp.csr_matrix(np.eye(a.n_obs))
         a.obsp["SCT_snn"] = m
         a.obsp["connectivities"] = m          # same object, two names
-        from skinmcp.runtimes.seurat_import import write_interchange
+        from cellmcp.runtimes.seurat_import import write_interchange
 
         man = write_interchange(a, tmp_path / "out", assay="SCT")
         assert man["graphs"] == ["SCT_snn"]
@@ -258,7 +258,7 @@ class TestNoZellkonverterDependency:
     def test_nothing_in_the_r_scripts_imports_it(self):
         from pathlib import Path
 
-        d = Path("src/skinmcp/runtimes/r/scripts")
+        d = Path("src/cellmcp/runtimes/r/scripts")
         offenders = [p.name for p in d.glob("*.R")
                      if "library(zellkonverter)" in p.read_text()]
         assert offenders == [], f"{offenders} still load zellkonverter"
@@ -268,7 +268,7 @@ class TestNoZellkonverterDependency:
         # is how the bridge invokes these -- it aborted all 8 on line 2.
         from pathlib import Path
 
-        d = Path("src/skinmcp/runtimes/r/scripts")
+        d = Path("src/cellmcp/runtimes/r/scripts")
         bad = [p.name for p in d.glob("*.R")
                if "sys.frame(1)$ofile %||%" in p.read_text()]
         assert bad == [], f"{bad} use an idiom that fails under Rscript"

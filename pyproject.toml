@@ -1,69 +1,55 @@
 [project]
-name = "skin-mcp"
-version = "0.1.0"
-description = "A modular MCP server for dermatology / skin single-cell RNA-seq analysis"
+name = "biotool-mcp"
+version = "0.2.0"
+description = "Local biological data analysis, scientific figures, PubMed citations and single-cell workflows over MCP"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = { text = "MIT" }
 authors = [{ name = "Scumpia Lab" }]
-keywords = ["mcp", "scrna-seq", "dermatology", "skin", "bioinformatics"]
+keywords = ["mcp", "pubmed", "data-visualization", "scrna-seq", "single-cell", "bioinformatics"]
 
 dependencies = [
-    # --- MCP ---
-    "mcp>=2.0.0",
+    "mcp>=2.0.0,<3",
     "pydantic>=2.7",
-    "typing-extensions>=4.10",
-    # --- core single-cell ---
-    "scanpy>=1.10",
-    "anndata>=0.10",
     "numpy>=1.26",
     "scipy>=1.11",
-    # pandas 3 resolves mode.string_storage="auto" to pyarrow whenever pyarrow is
-    # installed (several deps pull it in), which routes every .astype(str) and
-    # every categorical read through an allocator that segfaults instead of
-    # raising MemoryError. skinmcp/__init__.py pins the storage back to "python"
-    # at import; do not remove that without reading its docstring first.
     "pandas>=2.1",
-    "h5py>=3.10",
     "scikit-learn>=1.4",
-    "scikit-misc>=0.3",           # loess for seurat_v3 HVG
-    "statsmodels>=0.14",
-    # --- graph / clustering ---
-    "igraph>=0.11",
-    "leidenalg>=0.10",
-    "pynndescent>=0.5",
-    "umap-learn>=0.5",
-    # --- integration ---
-    "harmonypy>=0.0.9",
-    # --- DE / enrichment ---
-    "pydeseq2>=0.4.12",
-    "gseapy>=1.1",
-    "decoupler>=1.6",
-    # NOTE on doublets: we use scanpy's built-in `sc.pp.scrublet` re-implementation
-    # rather than the standalone `scrublet` package, which pulls in `annoy` and needs
-    # a C++ toolchain. scDblFinder (R bridge) remains the preferred caller.
-    # --- plotting ---
     "matplotlib>=3.8",
-    "seaborn>=0.13",
-    "adjustText>=1.1",
-    # --- misc ---
-    # psutil: free-RAM check that sizes the AnnData cache. Optional at runtime
-    # (config falls back to a share of total RAM) but the fallback cannot see
-    # that a local LLM already holds most of the machine.
-    "psutil>=5.9",
+    "h5py>=3.10",
+    "tifffile>=2024.1.30",
     "pyyaml>=6.0",
-    "networkx>=3.2",
+    "psutil>=5.9",
     "nbformat>=5.9",
     "requests>=2.31",
 ]
 
+[project.urls]
+Repository = "https://github.com/sujitsilas/biotool-mcp"
+
 [project.optional-dependencies]
-# Heavier / more brittle backends. Everything here has a documented fallback,
-# and its absence produces a typed error, never a traceback.
-atlas = ["celltypist>=1.6", "cellxgene-census>=1.15"]
-ccc = ["liana>=1.3"]
-traj = ["cellrank>=2.0"]
+singlecell = [
+    "scanpy>=1.10",
+    "anndata>=0.10",
+    "scikit-misc>=0.3",
+    "statsmodels>=0.14",
+    "igraph>=0.11",
+    "leidenalg>=0.10",
+    "pynndescent>=0.5",
+    "umap-learn>=0.5",
+    "harmonypy>=0.0.9",
+    "pydeseq2>=0.4.12",
+    "gseapy>=1.1",
+    "decoupler>=1.6",
+    "seaborn>=0.13",
+    "adjustText>=1.1",
+    "networkx>=3.2",
+]
+atlas = ["biotool-mcp[singlecell]", "celltypist>=1.6", "cellxgene-census>=1.15"]
+ccc = ["biotool-mcp[singlecell]", "liana>=1.3"]
+traj = ["biotool-mcp[singlecell]", "cellrank>=2.0"]
 full = [
+    "biotool-mcp[singlecell]",
     "celltypist>=1.6",
     "cellxgene-census>=1.15",
     "liana>=1.3",
@@ -75,12 +61,13 @@ full = [
 ]
 # Semantic recall over free-text notes, via mem0 against a local LM Studio (no
 # API key, nothing leaves the machine). Opt-in: `pip install -e .[memory]` and
-# SKINMCP_MEMORY_BACKEND=auto. Without it, recall falls back to a substring scan
+# CELLMCP_MEMORY_BACKEND=auto. Without it, recall falls back to a substring scan
 # over the same SQLite rows, which is adequate at the few-dozen-notes scale most
 # projects reach. mem0ai pulls its own backends (qdrant, openai, ...), so listing
 # them here as well would only invite version drift.
 memory = ["mem0ai>=2.0.15"]
 dev = [
+    "biotool-mcp[singlecell]",
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
     "ruff>=0.5",
@@ -89,7 +76,8 @@ dev = [
 ]
 
 [project.scripts]
-skin-mcp = "skinmcp.server:main"
+biotool-mcp = "cellmcp.server:main"
+cell-mcp = "cellmcp.server:legacy_main"
 
 [build-system]
 requires = ["hatchling"]
@@ -98,7 +86,7 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 # Non-Python data (knowledge/*.yaml, prompts/*.md, runtimes/r/*) lives inside the
 # package directory and is picked up automatically.
-packages = ["src/skinmcp"]
+packages = ["src/cellmcp"]
 
 [tool.ruff]
 line-length = 100
@@ -125,3 +113,7 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/cellmcp", "/tests", "/scripts", "/docs", "/examples", "/CITATION.cff", "/NOTICE", "/LICENSE", "/README.md", "/uv.lock"]
+exclude = ["*.h5ad", "/tests/golden/figures", "/tests/golden/tables", "**/__pycache__"]

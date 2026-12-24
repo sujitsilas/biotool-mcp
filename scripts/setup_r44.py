@@ -28,8 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from skinmcp.config import CONFIG  # noqa: E402
-from skinmcp.runtimes import bridge  # noqa: E402
+from cellmcp.config import CONFIG  # noqa: E402
+from cellmcp.runtimes import bridge  # noqa: E402
 
 #: What the vetted scripts under runtimes/r/scripts actually load.
 NEEDED = ["CellChat", "DESeq2", "Matrix", "Seurat", "SingleCellExperiment",
@@ -75,7 +75,7 @@ LMSTUDIO_CFG = Path.home() / ".lmstudio/apps/bionic/.internal/ng-mcp.json"
 
 
 def wire_lmstudio(rscript: str, cfg: Path = LMSTUDIO_CFG) -> str:
-    """Put SKINMCP_RSCRIPT into the skin-mcp entry of LM Studio's launch config.
+    """Put CELLMCP_RSCRIPT into the biotool-mcp or cell-mcp entry of LM Studio's launch config.
 
     Backs the file up first and rewrites only that one env key, because this is
     someone else's application config and it also holds unrelated servers.
@@ -83,21 +83,21 @@ def wire_lmstudio(rscript: str, cfg: Path = LMSTUDIO_CFG) -> str:
     import json
 
     if not cfg.is_file():
-        return f"no LM Studio config at {cfg}; set SKINMCP_RSCRIPT yourself"
+        return f"no LM Studio config at {cfg}; set CELLMCP_RSCRIPT yourself"
     try:
         data = json.loads(cfg.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         return f"could not read {cfg}: {e}"
 
-    servers = [s for s in data.get("servers", []) if s.get("name") == "skin-mcp"]
+    servers = [s for s in data.get("servers", []) if s.get("name") in {"biotool-mcp", "cell-mcp"}]
     if not servers:
-        return f"no server named 'skin-mcp' in {cfg}; set SKINMCP_RSCRIPT yourself"
+        return f"no BioTool or cell-mcp server in {cfg}; set CELLMCP_RSCRIPT yourself"
 
     changed = False
     for s in servers:
         env = s.setdefault("connection", {}).setdefault("env", {})
-        if env.get("SKINMCP_RSCRIPT") != rscript:
-            env["SKINMCP_RSCRIPT"] = rscript
+        if env.get("CELLMCP_RSCRIPT") != rscript:
+            env["CELLMCP_RSCRIPT"] = rscript
             changed = True
     if not changed:
         return "already set; no change"
@@ -108,7 +108,7 @@ def wire_lmstudio(rscript: str, cfg: Path = LMSTUDIO_CFG) -> str:
         cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     except OSError as e:
         return f"could not write {cfg}: {e}"
-    note = f"set SKINMCP_RSCRIPT (backup: {backup.name})"
+    note = f"set CELLMCP_RSCRIPT (backup: {backup.name})"
     if any(s.get("enabled") is False for s in servers):
         note += "\n  NOTE: this server is currently disabled in LM Studio -- re-enable it"
     return note
@@ -148,9 +148,9 @@ def main() -> int:
     if not args.verify_only:
         print(f"\nrestoring renv.lock into {lib}\n(binaries come from Bioconductor's "
               f"big-sur-arm64 repo, so this is a download, not a compile)\n")
-        from skinmcp.tools import _base, memory_tools, runtime_tools
+        from cellmcp.tools import _base, memory_tools, runtime_tools
 
-        # Goes through skin.runtime.create rather than shelling out to renv
+        # Goes through cell.runtime.create rather than shelling out to renv
         # directly, so the restore is the same code path the server uses and
         # lands in the provenance log like any other step.
         if not _base.get_active_project():
@@ -206,11 +206,11 @@ def main() -> int:
 
     if args.no_wire:
         print(f"\nPoint the server at this interpreter yourself:\n\n"
-              f"    SKINMCP_RSCRIPT={rscript}\n")
+              f"    CELLMCP_RSCRIPT={rscript}\n")
     else:
         print(f"\nLM Studio config: {wire_lmstudio(rscript)}")
-        print(f"  SKINMCP_RSCRIPT={rscript}")
-        print("\nRestart the skin-mcp server in LM Studio to pick this up.")
+        print(f"  CELLMCP_RSCRIPT={rscript}")
+        print("\nRestart the BioTool MCP server in LM Studio to pick this up.")
     return 0
 
 

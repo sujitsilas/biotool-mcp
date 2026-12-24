@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-K = Path(__file__).resolve().parents[1] / "src/skinmcp/knowledge"
+K = Path(__file__).resolve().parents[1] / "src/cellmcp/knowledge"
 
 # mouse -> human overrides that MGI gets wrong, is missing, or that need a
 # biologically-equivalent substitute rather than a sequence ortholog.

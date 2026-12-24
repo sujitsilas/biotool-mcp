@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from skinmcp.tools import (
+from cellmcp.tools import (
     cluster_tools,
     de_tools,
     export_tools,
@@ -30,7 +30,7 @@ def ok(r, what=""):
 @pytest.fixture()
 def run_project(loaded):
     """A short but real project: QC -> filter -> preprocess -> cluster -> DE."""
-    from skinmcp import registry
+    from cellmcp import registry
 
     pid, ds = loaded
     ok(qc_tools.sample_stats(dataset_id=ds, project_id=pid), "sample_stats")
@@ -160,7 +160,7 @@ def test_exported_notebook_executes_and_reproduces_de(run_project, tmp_path):
 
 
 def test_notebook_carries_versions_and_rationale(run_project):
-    from skinmcp.tools import memory_tools
+    from cellmcp.tools import memory_tools
 
     pid, lab, _ = run_project
     ok(memory_tools.record_annotation(

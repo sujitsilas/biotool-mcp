@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from skinmcp.tools import (
+from cellmcp.tools import (
     abundance_tools,
     annotate_tools,
     cluster_tools,
@@ -117,10 +117,10 @@ class TestQC:
     def test_flex_chemistry_skips_mito(self, project, golden_path):
         import anndata as ad
 
-        from skinmcp import registry
+        from cellmcp import registry
 
         a = ad.read_h5ad(golden_path)
-        registry.skinmcp_uns(a)["chemistry"] = "10x_flex"
+        registry.cellmcp_uns(a)["chemistry"] = "10x_flex"
         p = Path(golden_path).parent / "_tmp_flex.h5ad"
         a.write_h5ad(p)
         try:
@@ -167,7 +167,7 @@ class TestClusteringAnnotation:
         pid, ds = loaded
         r = ok(integrate_tools.preprocess(dataset_id=ds, project_id=pid, n_hvg=300,
                                           n_comps=20))
-        from skinmcp import registry
+        from cellmcp import registry
 
         a = registry.load(pid, r["dataset_id"])
         assert "counts" in a.layers, "raw counts must survive for the project's lifetime"
@@ -186,7 +186,7 @@ class TestClusteringAnnotation:
         assert c["confounded"] is False, "6 samples per arm is not confounding"
         assert c["nested_but_safe"] is True
         assert any("normal" in w for w in r["warnings"])
-        from skinmcp import registry
+        from cellmcp import registry
         a = registry.load(pid, r["dataset_id"])
         assert a.obsm["X_pca_harmony"].shape[0] == a.n_obs
 
@@ -210,7 +210,7 @@ class TestClusteringAnnotation:
 
     def test_clusters_recover_cell_types(self, clustered):
         pid, ds, ck = clustered
-        from skinmcp import registry
+        from cellmcp import registry
 
         a = registry.load(pid, ds)
         import pandas as pd
@@ -222,7 +222,7 @@ class TestClusteringAnnotation:
 
     def test_marker_report_proposes_without_writing(self, clustered):
         pid, ds, ck = clustered
-        from skinmcp import registry
+        from cellmcp import registry
 
         before = set(registry.load(pid, ds).obs.columns)
         r = ok(annotate_tools.marker_report(dataset_id=ds, cluster_key=ck, project_id=pid))
@@ -263,7 +263,7 @@ class TestDE:
     def labelled(self, loaded):
         pid, ds = loaded
 
-        from skinmcp import registry
+        from cellmcp import registry
 
         # Use the ground-truth labels so DE is testable independent of clustering.
         a = registry.load(pid, ds, copy=True)
@@ -336,7 +336,7 @@ class TestDE:
                                      groups=["Macrophages", "Fibroblasts"],
                                      exclude_gene_groups=[], project_id=pid))
         rid = run["summary"]["run_id"]
-        r = ok(plot_tools.volcano_grid(de_run_id=rid, ncols=2, must_label=["Arg1", "Nos2"],
+        r = ok(plot_tools.de(kind="volcano", de_run_id=rid, ncols=2, must_label=["Arg1", "Nos2"],
                                        highlight_genes=["Arg1"], project_id=pid), "volcano")
         s = r["summary"]
         assert Path(s["paths"]["pdf"]).exists() and Path(s["paths"]["png"]).exists()
@@ -348,7 +348,7 @@ class TestDE:
 class TestAbundanceAndTrajectory:
     @pytest.fixture()
     def labelled(self, loaded):
-        from skinmcp import registry
+        from cellmcp import registry
 
         pid, ds = loaded
         a = registry.load(pid, ds, copy=True)
@@ -404,7 +404,7 @@ class TestAbundanceAndTrajectory:
 
 class TestSubclusterAndMemory:
     def test_extract_restores_counts(self, loaded):
-        from skinmcp import registry
+        from cellmcp import registry
 
         pid, ds = loaded
         a = registry.load(pid, ds, copy=True)
@@ -422,7 +422,7 @@ class TestSubclusterAndMemory:
         assert any("raw counts" in w for w in r["warnings"])
 
     def test_drop_clusters_requires_reason_and_confirm(self, loaded):
-        from skinmcp import registry
+        from cellmcp import registry
 
         pid, ds = loaded
         a = registry.load(pid, ds, copy=True)
@@ -441,7 +441,7 @@ class TestSubclusterAndMemory:
                                               reason="low complexity, confirmed debris",
                                               confirm=True, project_id=pid))
         assert r["summary"]["decision_id"]
-        from skinmcp.memory import store
+        from cellmcp.memory import store
 
         decs = store.get_decisions(pid)
         assert any("Neutrophils" in d["question"] for d in decs)
