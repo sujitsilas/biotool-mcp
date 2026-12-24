@@ -291,7 +291,8 @@ def kmeans_heatmap(
         if len(symbols) != len(z) or not symbols <= universe:
             raise BadParam("Enrichment needs distinct IDs present in the tested background, ignoring case.")
     ctx.summary.update(genes=len(z), excluded=len(frame) - len(z), conditions=len(columns),
-                       k=k or "auto", enrichment=bool(library))
+                       k=k or "auto", k_selection="fixed" if k else "silhouette",
+                       enrichment=bool(library))
     if ctx.dry_run:
         return
     members, scores = _cluster(z, k, distinct, seed)

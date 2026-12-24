@@ -12,7 +12,7 @@ import pandas as pd
 
 from ..errors import BadParam
 from ..memory import store
-from ..style.palettes import PRINT_GROUPS, natural_order
+from ..style.palettes import PRINT_GROUPS, PRINT_SYMBOLS, natural_order
 from ..style.rcparams import PUB_PRINT, font_warning, style
 from ..tables import load_table, numeric_columns
 from ._base import Ctx, tool
@@ -49,24 +49,34 @@ def render_table(data_csv, settings, directory=None):
         present = set(points["series"])
         groups = [key for key in marks if key in present]
         dense = len(points) > 2000
+        open_groups = settings.get("open_groups", ())
+        size_pt2 = (12 if dense else 36) if open_groups else (7 if dense else 23)
         for i, label in enumerate(groups):
             color, marker = marks[label]
+            filled = label not in open_groups
             subset = points.loc[points["series"] == label]
             if kind == "box":
                 ax.boxplot(subset["plot_y"], positions=[i], widths=0.5, showfliers=False,
                            manage_ticks=False, medianprops={"color": "black", "lw": 1.6})
             small = kind == "volcano" and label == "Other"
-            ax.scatter(subset["plot_x"], subset["plot_y"], s=7 if dense or small else 23,
-                       color=color, marker=marker, linewidths=0.0 if dense else 0.35,
-                       edgecolors="white", rasterized=dense, label=label, zorder=3)
+            ax.scatter(subset["plot_x"], subset["plot_y"], s=7 if small else size_pt2,
+                       marker=marker, facecolors=color if filled else "white",
+                       edgecolors="white" if filled else color,
+                       linewidths=(0.0 if dense else 0.35) if filled else 0.85,
+                       rasterized=dense, label=textwrap.fill(label, 18), zorder=3)
 
         if kind == "box":
-            ax.set_xticks(range(len(groups)), [textwrap.fill(g, 14) for g in groups])
+            chars = min(14, 72 // len(groups))
+            ax.set_xticks(range(len(groups)), [textwrap.fill(g, chars) for g in groups])
             ax.set_xlim(-0.5, len(groups) - 0.5)
         elif settings["legend"]:
+            longest = max(map(len, groups))
+            columns = 2 if longest > 15 or len(groups) == 4 else 3
+            if len(groups) >= 7 and longest <= 10:
+                columns = 4
             ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), borderaxespad=0,
                       handlelength=1, handletextpad=0.35, columnspacing=1,
-                      ncols=min(len(groups), 2 if len(groups) == 4 else 3))
+                      ncols=min(len(groups), columns))
         if kind == "volcano":
             bound = max(abs(v) for v in ax.get_xlim())
             ax.set_xlim(-bound, bound)
@@ -105,22 +115,27 @@ def _redraw_script(settings: dict) -> str:
     )
 
 
-def _order(project: str, column: str, present: set[str], requested: list[str] | None) -> list[str]:
+def _order(project: str, column: str, present: set[str],
+           requested: list[str] | None) -> tuple[str, list[str]]:
     """Keep group slots even when a subsequent panel omits one of the groups."""
-    param = store.get_param(project, f"figure_order.{column}")
+    # Existing split UMAP panels store wide palettes under a separate key.
+    wide = store.get_param(project, f"umap_order.{column}")
+    key = f"umap_order.{column}" if wide else f"figure_order.{column}"
+    param = wide or store.get_param(project, key)
     saved = param["value"] if param else []
     if not isinstance(saved, list) or not all(isinstance(v, str) for v in saved):
         raise BadParam("Invalid saved group order in project memory.")
-    order = requested if requested is not None else saved + natural_order(present - set(saved))
+    order = requested if requested is not None else saved + natural_order(sorted(present - set(saved)))
     if len(set(order)) != len(order) or not present.issubset(order):
         raise BadParam("group_order must contain each observed group exactly once.")
-    if len(order) > len(PRINT_GROUPS):
-        raise BadParam("Up to four group slots are available.",
-                       remedy="Split the panel or give a shorter explicit group_order.")
+    if len(order) > len(PRINT_SYMBOLS):
+        raise BadParam("Up to eight group slots are available.",
+                       remedy="Split the panel across smaller tables." if len(present) > 8 else
+                       "Pass an explicit group_order with all observed groups and up to eight slots.")
     for label in order:
         if not label.strip() or not label.isprintable() or len(label) > 32:
             raise BadParam("Use short printable group labels of up to 32 characters.")
-    return order
+    return key, order
 
 
 def _volcano(points: pd.DataFrame, padj: float, effect: float, ctx: Ctx) -> None:
@@ -158,7 +173,7 @@ def plot(source: str, x: str, y: str, kind: Literal["scatter", "box", "volcano"]
         y: Numeric column (e.g. PC2) or adjusted P values for a volcano.
         kind: Scatter, box with individual points, or volcano.
         group: Optional scatter group column. For box plots use x instead.
-        group_order: Up to four levels. Stored per column for consistent colors and shapes.
+        group_order: Up to eight levels. Stored per column for consistent colors and shapes.
         id_column: Optional sample or feature identifier to keep in the saved point data.
         x_label: Horizontal axis title including units or contrast.
         y_label: Vertical axis title including units, after any transformation.
@@ -217,8 +232,12 @@ def plot(source: str, x: str, y: str, kind: Literal["scatter", "box", "volcano"]
                      "Positive": (PRINT_GROUPS[1][0], "^")}
         elif category:
             present = set(points.series)
-            order = _order(ctx.project_id, category, present, group_order)
-            marks = dict(zip(order, PRINT_GROUPS))
+            order_key, order = _order(ctx.project_id, category, present, group_order)
+            # Preserve the two-element marks used by existing clients and redraws.
+            marks = {label: PRINT_SYMBOLS[i][:2] for i, label in enumerate(order)}
+            open_groups = [label for i, label in enumerate(order) if not PRINT_SYMBOLS[i][2]]
+            if open_groups:
+                settings["open_groups"] = ctx.summary["open_groups"] = open_groups
             ctx.summary["group_order"] = order
             if kind == "box":
                 positions = {k: i for i, k in enumerate(k for k in order if k in present)}
@@ -244,7 +263,7 @@ def plot(source: str, x: str, y: str, kind: Literal["scatter", "box", "volcano"]
         except (ValueError, OSError) as exc:
             raise BadParam(f"Could not render figure: {exc}") from exc
         if category:
-            store.set_param(ctx.project_id, f"figure_order.{category}", order, "global",
+            store.set_param(ctx.project_id, order_key, order, "global",
                             ctx.tool, "Keep category colors and markers across related panels.")
 
     metadata = {**ctx.inputs, **settings, "x": x, "y": y, "id_column": id_column,

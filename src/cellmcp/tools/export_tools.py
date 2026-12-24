@@ -674,16 +674,23 @@ def _bundle_members(db: sqlite3.Connection, project_id: str, include_objects: bo
             else:
                 missing.append(data["dataset_id"])
 
+    def optional_environment(path: Path) -> None:
+        # Sandboxes can allow stat() while denying access to file contents.
+        # This is optional provenance, unlike a registered analysis output.
+        archive = f"env/{path.name}"
+        try:
+            if path.is_file() and not path.is_symlink():
+                with path.open("rb"):
+                    files[path] = archive
+        except PermissionError:
+            missing.append(archive)
+
     # In a wheel, parents[3] is an environment directory, not this repository.
     repo = Path(__file__).resolve().parents[3]
     if (repo / "src" / "cellmcp" / "tools" / "export_tools.py") == Path(__file__).resolve():
         for name in ("uv.lock", "pyproject.toml", "README.md", "NOTICE"):
-            path = repo / name
-            if path.is_file() and not path.is_symlink():
-                files[path] = f"env/{name}"
-    lockfile = Path(bridge.R_DIR) / "renv.lock"
-    if lockfile.is_file() and not lockfile.is_symlink():
-        files[lockfile] = "env/renv.lock"
+            optional_environment(repo / name)
+    optional_environment(Path(bridge.R_DIR) / "renv.lock")
     return files, reports, {
         "project": project, "datasets": datasets, "artifacts": artifacts,
         "missing": missing, "includes_objects": include_objects,
@@ -743,7 +750,7 @@ def bundle(path: str = "", include_objects: bool = False, project_id: str = "",
         manifest.update(runtime=python_manifest.full_manifest(), r_runtime=bridge.runtime_status(),
                         exported_at=store.now(), files={})
         if manifest["missing"]:
-            ctx.warn("Some registered outputs were missing or unsafe to archive. "
+            ctx.warn("Some outputs or environment files were missing, unreadable or unsafe to archive. "
                      "See the missing entries in manifest.json.")
         pending = Path(scratch) / "bundle.zip"
         with zipfile.ZipFile(pending, "x", zipfile.ZIP_DEFLATED) as z:

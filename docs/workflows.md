@@ -6,6 +6,10 @@ These examples show MCP tool names and JSON arguments. Use the server from the [
 
 Open a project with `open_project` and `{"name":"pilot"}`. Inspect a local file with `inspect_data` and `{"source":"/data/de.csv"}`. For types and missing counts in a table add `"details":true`. Column hints are suggestions. Check the scale, species, contrast and missing values before using them. `dry_run=true` validates inputs without producing a figure. Previews may appear in project history.
 
+For H5AD, `inspect_data` reads metadata even with `details=true`. Check `obs` for the required fields and `has_umap` for an existing embedding. When a field is missing and `next_obs_offset` is present, pass its value as `obs_offset` with the same source. Each page lists up to 50 keys. The count includes the index and any indirect links. The preview skips links and arrays stored elsewhere. If you already know both fields, call `split_umap` directly.
+
+An unknown argument returns `BAD_PARAM` before the tool runs. Retry with the fields in the error message. For example, to save methods, call `export_project(kind="methods")`. Setting `dry_run=true` only previews the action.
+
 | Task | Compact tool | Example arguments |
 | --- | --- | --- |
 | Volcano with enrichment | `volcano_enrichment` | `{"source":"/data/de.csv","test":"Treated","reference":"Control","library":"/data/sets.gmt","effect":"log2FoldChange","effect_threshold":1}` |
@@ -21,13 +25,13 @@ Supply one row per gene with a gene ID, log2 fold change and adjusted P value. T
 
 Supply a matching local GMT or set `BIOTOOL_GMT_DIR` to the folder containing `GO_Biological_Process_2023.gmt`. Each direction uses one-sided hypergeometric tests and BH adjustment across terms with 10–500 eligible genes and at least three hits. This family depends on the observed overlap. Interpret the adjusted values within that selected family. The display omits generic terms and redundant hits. Compare `enrichment.csv` with `shown.csv`, and check `genes.csv` and `labels.csv` for point selection. Use `must_label` for specific eligible genes.
 
-After `cell.de.pseudobulk` in `core`, take one label’s `summary.per_label[i].table_artifact_id` as the source. The contrast order is test then reference. For `compare_groups`, use `plot` with `x="mean_difference"` and `y="padj"`. A mean difference on an arbitrary scale does not support a log2 fold change interpretation.
+After `cell.de.pseudobulk` in `core`, take one label’s `summary.per_label[i].table_artifact_id` as the source. The contrast order is test then reference. Check `skipped` for each label that was omitted. A failed PyDESeq2 fit, too few retained genes and insufficient biological replicates require different remedies. When no label succeeds, `error.details.skip_counts` distinguishes these cases. For `compare_groups`, use `plot` with `x="mean_difference"` and `y="padj"`. A mean difference on an arbitrary scale does not support a log2 fold change interpretation.
 
 ### K-means heatmap
 
 Provide one gene per row and 2–32 ordered columns of normalized condition means. Start from independent sample-level measurements, address batches as appropriate, and average within condition before plotting. Raw `cell.de.pseudobulk_matrix` sums need normalization and reshaping. Select columns explicitly to exclude unrelated metadata. Constant genes are dropped. The heatmap shows gene-wise z-scores based on the sample SD. Colors saturate at ±2 and signs indicate the module mean.
 
-Set `k` from 2 to 10 or use 0 for automatic selection. The sweep considers feasible values from 3 to 10, falling back to 2 for small inputs. It uses 20 restarts per candidate and at most 4,000 seeded genes for silhouette scoring. The final fit uses all variable genes and 50 restarts. Inspect `k_scores.csv`, `membership.csv` and `z_scores.csv`. Optional module enrichment requires both a local `library` and a `background` containing all tested genes. Up to three nonredundant terms per module are shown.
+Set `k` from 2 to 10 or use 0 for automatic selection. After fitting, check `summary.k_selection` (fixed or silhouette) and `summary.k` (the number of modules). The sweep considers feasible values from 3 to 10, falling back to 2 for small inputs. It uses 20 restarts per candidate and at most 4,000 seeded genes for silhouette scoring. The final fit uses all variable genes and 50 restarts. Inspect `k_scores.csv`, `membership.csv` and `z_scores.csv`. Optional module enrichment requires both a local `library` and a `background` containing all tested genes. Up to three nonredundant terms per module are shown.
 
 ### Split UMAP
 
@@ -59,7 +63,7 @@ Comparison reports mean A minus mean B, Welch's two-sided test, 95% confidence i
 
 PCA requires a complete numeric matrix. By default features are centered and divided by their population standard deviations. Set `scale=false` to center only. The returned `summary.scores`, `summary.loadings` and `summary.variance` are table IDs. Pass the scores ID to `bio.figure.plot` with `x="PC1"`, `y="PC2"`, `group="condition"` and `id_column="sample"`. Read explained variance from the variance table. For a volcano plot of the comparison use `summary.table`, `x="mean_difference"`, `y="padj"` and an axis label identifying the contrast and units. A mean difference is a log fold change only when the input scale justifies that interpretation.
 
-Use at most four classes per table figure. Supply the complete `group_order` initially to keep class colors and marks consistent across subsets. Inspect the final export at the intended print size, including axis labels, overplotting, class identity and omitted points. Run the saved `redraw.py` alongside `points.csv` with pandas and matplotlib installed for a fresh export.
+Scatter and box plots support up to eight groups. The first four use filled symbols and the next four use open symbols of different shapes. Supply the complete `group_order` initially to keep class colors and marks consistent across subsets. Inspect the final export at the intended print size, including axis labels, overplotting, class identity and omitted points. Run the saved `redraw.py` alongside `points.csv` with pandas and matplotlib installed for a fresh export.
 
 ## Sequencing files and gene sets
 

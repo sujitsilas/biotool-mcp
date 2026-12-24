@@ -64,6 +64,12 @@ For small models, give the tool name and contrast explicitly when you need a com
 
 A plain volcano returns `includes_enrichment=false`. If enrichment was requested, confirm the combined output has `terms_tested` and `terms_shown`. Zero eligible terms is a valid result.
 
+For a fixed number of clusters, specify `k` and check both `summary.k` and `summary.k_selection`. A value of `"fixed"` confirms the requested cluster count was used. With `k=0` the server selects a count by silhouette score.
+
+> In the open project, use kmeans_heatmap on means.csv with k=4. Keep columns in file order. Save the figure and report the number of genes in each module.
+
+For H5AD files, `inspect_data` lists observation fields and checks for a stored UMAP. Follow `next_obs_offset` only if a required field is missing. The [workflow guide](docs/workflows.md#compact-figure-workflows) covers pagination and error recovery.
+
 Short names, typed arguments and a maximum of two suggested next calls keep the conversation small. `open_project` remembers the active project for the process. Use absolute paths, `--data-dir`, or returned table IDs. Keep separate projects in separate client processes when working concurrently.
 
 ### Check a local model
@@ -74,7 +80,7 @@ With an already running OpenAI-compatible chat endpoint on loopback, run the opt
 uv run --no-sync python scripts/check_local_model.py --model MODEL_ID --port 1234
 ```
 
-It asks eight synthetic questions using the actual compact schemas, scores the selected tool and key arguments, and never executes the model’s choices. It connects only to `127.0.0.1`. Use an endpoint serving a local model. A score measures these examples only. The [offline tests](tests/test_local_model.py) use simulated replies.
+It asks eight synthetic questions using the actual compact schemas, scores the selected tool and key arguments, and never executes the model’s choices. It connects only to `127.0.0.1`. Use an endpoint serving a local model. This strict first-call score counts a preliminary inspection as a miss. To evaluate a workflow, also verify the saved output, parameters and any warnings after the model receives tool results. The [offline tests](tests/test_local_model.py) use simulated replies.
 
 ## Choose a profile
 

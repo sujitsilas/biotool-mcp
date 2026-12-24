@@ -153,3 +153,25 @@ def test_stdio_panel_replay(tmp_path):
         for fmt in ("png", "svg", "pdf"):
             original, = script.parent.glob(f"*.{fmt}")
             assert next(script.parent.glob(f"redraw_*/{original.name}")).stat().st_size > 1000
+
+
+def test_wide_h5ad_details_and_paging(app, tmp_path):
+    import h5py
+
+    path = tmp_path / "example.H5AD"
+    with h5py.File(path, "w") as f:
+        obs = f.create_group("obs")
+        for i in range(56):
+            obs.create_dataset(f"attr_{i:02}", shape=(3,), dtype="i4")
+        f.create_dataset("obsm/X_umap", shape=(3, 2), dtype="f4")
+    call(app, "open_project", name="metadata")
+    first = call(app, "inspect_data", source=str(path), details=True)
+    assert first["next_suggested_tools"] == ["split_umap"]
+    assert first["summary"]["obs_count"] == 56 and first["summary"]["has_umap"]
+    offset = first["summary"]["next_obs_offset"]
+    last = call(app, "inspect_data", source=str(path), obs_offset=offset)["summary"]
+    assert first["summary"]["obs"] + last["obs"] == [f"attr_{i:02}" for i in range(56)]
+    assert "next_obs_offset" not in last
+    bad = call(app, "inspect_data", source=str(ROOT / "examples/measurements.csv"),
+               details=True, obs_offset=2)
+    assert bad["error"]["code"] == "BAD_PARAM"

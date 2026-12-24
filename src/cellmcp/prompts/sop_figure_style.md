@@ -26,10 +26,11 @@
 
 ## Preserve group identity
 
-Use the same label, color and marker for each group across panels. The table
-plotter saves up to four group slots per grouping column. Give the full
-`group_order` on the first call, including groups absent from that panel.
-Split larger sets across panels. For single-cell plots, inspect
+Use the same label, color and marker for each group across panels. Scatter,
+box and categorical split UMAP plots share up to eight slots per grouping
+column. The first four symbols are filled and the next four use distinct
+open shapes. Give the full `group_order` on the first call, including groups
+absent from that panel. Split larger sets across panels. For single-cell plots, inspect
 `cell.meta.get_palette(key=key, dataset_id=ds)` before changing colors.
 Check grayscale, contrast on the actual background and color vision
 accessibility. Use shapes, labels or separate panels where colors overlap.

@@ -9,7 +9,7 @@ import pandas as pd
 from ..config import CONFIG
 from ..errors import BadParam, InvalidHandle, MissingEmbedding, MissingObsKey, NotFound
 from ..memory import store
-from ..style.palettes import CONTEXT_GREY, PRINT_GROUPS, natural_order
+from ..style.palettes import CONTEXT_GREY, PRINT_SYMBOLS, natural_order
 from ..tables import load_table, numeric_columns
 from ._base import Ctx, tool
 from ._panel import save_panel
@@ -268,11 +268,8 @@ def split_umap(source: str, split_by: str, color: str, x: str = "UMAP1", y: str 
         if not isinstance(prior, list) or not all(isinstance(s, str) for s in prior):
             raise BadParam("Invalid saved group order in project memory.")
         slots = _levels(points.value, group_order, prior, 8, "group_order")
-        # A second set of open symbols complements the four filled print colors.
-        symbols = [(c, m, True) for c, m in PRINT_GROUPS]
-        symbols.extend((c, m, False) for (c, _), m in zip(PRINT_GROUPS, "vphP", strict=True))
         observed = set(points.value)
-        marks = {s: symbols[i] for i, s in enumerate(slots) if s in observed}
+        marks = {s: PRINT_SYMBOLS[i] for i, s in enumerate(slots) if s in observed}
         settings["marks"] = marks
         ctx.summary["marks"] = marks
     else:

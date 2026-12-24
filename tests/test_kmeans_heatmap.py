@@ -38,6 +38,7 @@ def test_automatic_modules_and_portable_redraw(project, means, tmp_path):
     summary = result["summary"]
     assert summary["genes"] == 36 and summary["excluded"] == 1
     assert summary["k"] == 3 and summary["module_sizes"] == [12, 12, 12]
+    assert summary["k_selection"] == "silhouette"
     assert summary["silhouette"] > 0.9
     directory = Path(summary["directory"])
     modules = pd.read_csv(directory / "membership.csv").set_index("gene")
@@ -69,6 +70,7 @@ def test_fixed_modules_and_local_enrichment(project, means, tmp_path):
                             library=str(library), background=str(universe), project_id=project)
     assert result["ok"], result
     summary = result["summary"]
+    assert summary["k_selection"] == "fixed" and summary["k"] == 3
     assert summary["shown_terms"] == 1
     table = pd.read_csv(Path(summary["directory"]) / "enrichment.csv")
     assert table.module.tolist() == [1, 1]

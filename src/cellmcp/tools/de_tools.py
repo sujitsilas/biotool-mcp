@@ -16,7 +16,7 @@ from typing import Any
 
 from .. import knowledge as K
 from .. import registry
-from ..errors import BadParam, InsufficientReplicates, NotFound
+from ..errors import BadParam, InsufficientReplicates, NotFound, RuntimeUnavailable
 from ..memory import store
 from ..style.panels import slug
 from ._base import Ctx, require_obs, tool
@@ -290,7 +290,8 @@ def pseudobulk(
         raise DependencyMissing("pydeseq2 is not installed",
                                 remedy="uv pip install pydeseq2") from e
 
-    per_label, skipped, dropped_levels = [], [], []
+    per_label, dropped_levels = [], []
+    too_few_samples, too_few_genes, failed_fits = [], [], []
     run_id = store.new_id("de", 8)
     tables: dict[str, str] = {}
 
@@ -308,9 +309,10 @@ def pseudobulk(
         arm = m[condition_key].astype(str)
         na, nb = int((arm == a).sum()), int((arm == b).sum())
         if na < min_samples_per_arm or nb < min_samples_per_arm:
-            skipped.append({"label": lb, f"n_{a}": na, f"n_{b}": nb,
-                            "reason": f"fewer than min_samples_per_arm={min_samples_per_arm} "
-                                      f"in at least one arm"})
+            too_few_samples.append({
+                "label": lb, f"n_{a}": na, f"n_{b}": nb,
+                "reason": f"fewer than min_samples_per_arm={min_samples_per_arm} in at least one arm",
+            })
             continue
 
         # Drop covariate levels that lack both arms.
@@ -332,15 +334,18 @@ def pseudobulk(
         arm = m[condition_key].astype(str)
         na, nb = int((arm == a).sum()), int((arm == b).sum())
         if na < min_samples_per_arm or nb < min_samples_per_arm:
-            skipped.append({"label": lb, f"n_{a}": na, f"n_{b}": nb,
-                            "reason": "too few replicates after dropping unbalanced "
-                                      "covariate levels"})
+            too_few_samples.append({
+                "label": lb, f"n_{a}": na, f"n_{b}": nb,
+                "reason": "too few replicates after dropping unbalanced covariate levels",
+            })
             continue
 
         c = c.loc[:, c.sum(axis=0) >= min_count_sum]
         if c.shape[1] < 50:
-            skipped.append({"label": lb, "reason": f"only {c.shape[1]} genes pass "
-                                                   f"min_count_sum={min_count_sum}"})
+            too_few_genes.append({
+                "label": lb, "n_genes": c.shape[1],
+                "reason": f"only {c.shape[1]} genes pass min_count_sum={min_count_sum}",
+            })
             continue
 
         md = m[[condition_key, *use_covs]].copy()
@@ -373,8 +378,10 @@ def pseudobulk(
                     ctx.warn(f"{lb}: could not resolve the shrinkage coefficient; "
                              f"reporting unshrunk LFC.")
         except Exception as e:  # noqa: BLE001 - per-label failure must not kill the run
-            skipped.append({"label": lb, "reason": f"PyDESeq2 error: {type(e).__name__}: "
-                                                   f"{str(e)[:150]}"})
+            failed_fits.append({
+                "label": lb, f"n_{a}": na, f"n_{b}": nb, "design": d,
+                "reason": f"PyDESeq2 error: {type(e).__name__}: {str(e)[:150]}",
+            })
             continue
 
         # pydeseq2 names the index after the counts frame's columns axis, which is
@@ -400,20 +407,42 @@ def pseudobulk(
         })
         tables[lb] = str(p)
 
+    # Lead with the furthest stage reached. Even a short response must show a
+    # backend failure when earlier labels were excluded by the sample filters.
+    skipped = failed_fits + too_few_genes + too_few_samples
+    skip_counts = {"fit_failed": len(failed_fits), "too_few_genes": len(too_few_genes),
+                   "insufficient_replicates": len(too_few_samples)}
     if not per_label:
+        details = {"skipped": skipped[:10], "skip_counts": skip_counts}
+        if failed_fits:
+            raise RuntimeUnavailable(
+                "PyDESeq2 failed for every label that passed the sample and gene filters.",
+                remedy=("Check the PyDESeq2 error in details.skipped, the count matrix and "
+                        "the design for confounded factors. Verify the PyDESeq2 installation."),
+                suggested_tool="cell.de.pseudobulk_matrix", details=details,
+            )
+        if too_few_genes:
+            raise BadParam(
+                "Every label with sufficient replicates retained fewer than 50 genes.",
+                remedy=(f"Inspect raw counts, gene exclusions and min_count_sum={min_count_sum}. "
+                        "Check whether the input contains the full gene matrix."),
+                suggested_tool="cell.de.pseudobulk_matrix", details=details,
+            )
         raise InsufficientReplicates(
-            f"no label had >= {min_samples_per_arm} samples in both arms",
-            remedy=("Report n_samples, not n_cells: this design does not support "
-                    "population-level inference for any label. Options: merge labels, "
-                    "lower min_samples_per_arm (and say so in the methods), or run "
-                    "cell.de.wilcoxon and label the result exploratory."),
-            details={"skipped": skipped[:10]},
+            f"No label retained at least {min_samples_per_arm} samples in both arms.",
+            remedy=("Check biological sample IDs, the contrast and covariate balance. "
+                    "Use dry_run=True to review sample counts before covariate filtering."),
+            details=details,
         )
-    if skipped:
-        ctx.warn(f"{len(skipped)} labels were skipped for insufficient replicates: "
-                 f"{[s['label'] for s in skipped][:8]}. They are NOT silently downgraded to a "
-                 f"cell-wise test — call cell.de.wilcoxon deliberately if you want that, and "
-                 f"label it exploratory.")
+    if failed_fits:
+        ctx.warn(f"PyDESeq2 failed for {', '.join(s['label'] for s in failed_fits[:5])}"
+                 f"{' and others' if len(failed_fits) > 5 else ''}. See skipped for errors.")
+    if too_few_genes:
+        ctx.warn(f"Skipped {len(too_few_genes)} label{'s' if len(too_few_genes) > 1 else ''} "
+                 "with fewer than 50 genes after filtering.")
+    if too_few_samples:
+        ctx.warn(f"Skipped {len(too_few_samples)} label{'s' if len(too_few_samples) > 1 else ''} "
+                 "with insufficient replicates. Only sample-level tests were performed.")
     if dropped_levels:
         ctx.warn(f"{len(dropped_levels)} covariate levels were dropped for lacking both "
                  f"contrast arms: {dropped_levels[:3]}")
@@ -438,6 +467,7 @@ def pseudobulk(
         # per_label itself gets trimmed.
         "tables": tables,
         "dropped_levels": dropped_levels[:4], "skipped": skipped[:6],
+        **({"skip_counts": skip_counts} if skipped else {}),
         "n_excluded_genes": len(excluded),
         # Count plus a couple of examples: the full list is reconstructible from
         # min_cells and is rarely acted on line by line.

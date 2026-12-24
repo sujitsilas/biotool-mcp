@@ -160,3 +160,25 @@ def test_bundles_do_not_collect_unrelated_files_or_clobber(project, tmp_path):
     assert out.read_bytes() == b"preserve"
     assert export_tools.report(path=str(known))["error"]["code"] == "BAD_PARAM"
     assert known.read_text() == "test object"
+
+
+def test_unreadable_optional_environment_is_reported(project, monkeypatch, tmp_path):
+    lock = tmp_path / "renv.lock"
+    lock.write_text("unavailable")
+    monkeypatch.setattr(export_tools.bridge, "R_DIR", tmp_path)
+    original = Path.open
+
+    def restricted(path, *args, **kwargs):
+        if path == lock:
+            raise PermissionError("sandbox")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", restricted)
+    planned = _ok(export_tools.bundle(dry_run=True))
+    result = export_tools.bundle()
+    summary = _ok(result)
+    assert planned["n_missing"] == summary["n_missing"] == 1
+    assert any("unreadable" in w for w in result["warnings"])
+    with zipfile.ZipFile(summary["path"]) as z:
+        assert "env/renv.lock" not in z.namelist()
+        assert "env/renv.lock" in json.loads(z.read("manifest.json"))["missing"]

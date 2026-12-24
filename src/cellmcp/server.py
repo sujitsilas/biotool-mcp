@@ -13,14 +13,18 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+import json
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 
+from mcp.types import CallToolResult, TextContent
+
 from . import __version__
 from .config import CONFIG, _env
+from .errors import BadParam
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +50,30 @@ immutable handles. Check counts and biological replicates before cell.de.pseudob
 Cell-wise tests are exploratory. The built-in skin marker sets are tissue-specific.
 Preview destructive changes with dry_run=True and get confirmation before applying.
 """
+
+
+class _BioToolServer(_Server):
+    """Check the published schema before the SDK can silently discard extra fields."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
+        if arguments:
+            tool = next((t for t in await self.list_tools() if t.name == name), None)
+            if tool is not None:
+                schema = getattr(tool, "input_schema", None) or tool.inputSchema  # SDK 2 / 1
+                fields = schema["properties"]
+                if extra := arguments.keys() - fields.keys():
+                    # Bound untrusted field names and never echo argument values.
+                    unknown = ", ".join(repr(k[:48]) for k in sorted(extra)[:3])
+                    error = BadParam(
+                        f"Unknown argument(s) for {name}: {unknown}. Tool did not run.",
+                        remedy=f"Retry using only these fields: {', '.join(fields)}.",
+                    )
+                    payload = {"ok": False, "summary": {}, "error": error.to_dict()}
+                    return CallToolResult(
+                        content=[TextContent(type="text", text=json.dumps(payload))],
+                        structuredContent=payload,
+                    )
+        return await super().call_tool(name, arguments, *args, **kwargs)
 
 
 def build_server(profile: str | None = None) -> Any:
@@ -92,7 +120,7 @@ def build_server(profile: str | None = None) -> Any:
             raise ValueError(f"Unknown profile {profile!r}")
         CONFIG.profile = profile  # type: ignore[assignment]
 
-    mcp = _Server(
+    mcp = _BioToolServer(
         "biotool-mcp",
         version=__version__,
         instructions=(compact.INSTRUCTIONS if CONFIG.profile == "compact" else
@@ -120,8 +148,6 @@ def build_server(profile: str | None = None) -> Any:
 
     @mcp.resource("cell://project/{project_id}/summary", mime_type="application/json")
     def project_summary(project_id: str) -> str:
-        import json
-
         return json.dumps(recall.brief(_active(project_id)), indent=2, default=str)
 
     @mcp.resource("cell://project/{project_id}/provenance", mime_type="text/markdown")
@@ -131,8 +157,6 @@ def build_server(profile: str | None = None) -> Any:
     if CONFIG.profile in {"core", "full"}:
         @mcp.resource("cell://dataset/{dataset_id}/obs_schema", mime_type="application/json")
         def dataset_obs_schema(dataset_id: str) -> str:
-            import json
-
             import pandas as pd
 
             pid = _active("")
@@ -165,8 +189,6 @@ def build_server(profile: str | None = None) -> Any:
 
         @mcp.resource("cell://knowledge/markers/{organism}", mime_type="application/json")
         def knowledge_markers(organism: str) -> str:
-            import json
-
             from . import knowledge as Kn
 
             return json.dumps(Kn.markers(organism), indent=2, default=str)

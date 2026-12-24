@@ -17,6 +17,10 @@ from typing import Any
 # and 11.0 under protan/deutan simulation. Shapes also distinguish the groups
 # in grayscale. Reserve slots across panels even when some groups are absent.
 PRINT_GROUPS = (("#2267B5", "o"), ("#D55E00", "s"), ("#009E73", "^"), ("#8B2546", "D"))
+# Match each filled symbol to a different, open shape in the same ink.
+PRINT_SYMBOLS = tuple((c, m, True) for c, m in PRINT_GROUPS) + tuple(
+    (c, m, False) for (c, _), m in zip(PRINT_GROUPS, "vphP", strict=True)
+)
 
 # --- condition (§8.2) ------------------------------------------------------- #
 BURN = "#C0392B"      # treated / injured arm, volcano + titles
